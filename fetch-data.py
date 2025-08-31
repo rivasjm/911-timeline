@@ -31,7 +31,8 @@ def download_with_retry(url, max_retries=10, cooldown_time=240):
     
     raise Exception(f"Failed to download after {max_retries} attempts")
 
-def download_page_with_images():
+def download_page_with_images(root_folder):
+    os.chdir(root_folder)
     base_url = "https://web.archive.org/web/20210918023722/http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline"
     
     # Create directories
@@ -251,4 +252,4 @@ def download_page_with_images():
     print(f"Total HTML files: {len(glob.glob('911_timeline_startpos_*.html'))}")
 
 if __name__ == "__main__":
-    download_page_with_images()
+    download_page_with_images("data")
