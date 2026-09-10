@@ -4,6 +4,8 @@ import re
 from bs4 import BeautifulSoup
 from typing import List, Dict, Optional
 
+IMAGE_PATH_PREFIX = 'data/img/'
+
 def extract_text_content(element) -> str:
     """Extract clean text content from an element, removing HTML tags."""
     if element is None:
@@ -31,7 +33,7 @@ def extract_image_info(entry_div) -> Optional[Dict[str, str]]:
     
     src = img_tag.get('src', '')
     if src:
-        src = f'data/img/{os.path.basename(src)}'
+        src = f'{IMAGE_PATH_PREFIX}{os.path.basename(src)}'
 
     image_info = {
         'src': src,
@@ -196,6 +198,35 @@ def parse_html_file(file_path: str) -> List[Dict]:
     print(f"Found {len(entries)} entries in {file_path}")
     return entries
 
+def deduplicate_entries(entries: List[Dict]) -> List[Dict]:
+    """Merge entries that share the same id (repeated across paginated pages)."""
+    merged: Dict[str, Dict] = {}
+    order: List[str] = []
+
+    for entry in entries:
+        key = entry['id']
+        if key not in merged:
+            merged[key] = entry
+            order.append(key)
+            continue
+
+        current = merged[key]
+        # Keep the longest body
+        if len(entry.get('body', '')) > len(current.get('body', '')):
+            current['body'] = entry['body']
+        # Keep the first non-empty image
+        if not current.get('image') and entry.get('image'):
+            current['image'] = entry['image']
+        # Union list fields preserving order
+        for field in ('references', 'entity_tags', 'category_tags', 'timeline_tags'):
+            values = current.get(field, [])
+            for item in entry.get(field, []):
+                if item not in values:
+                    values.append(item)
+            current[field] = values
+
+    return [merged[key] for key in order]
+
 def main():
     """Main function to parse all HTML files and create the JSON output."""
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -215,6 +246,11 @@ def main():
         else:
             print(f"File not found: {file_path}")
     
+    # Merge entries duplicated across page boundaries
+    before = len(all_entries)
+    all_entries = deduplicate_entries(all_entries)
+    print(f"\nRemoved {before - len(all_entries)} duplicate entries")
+
     # Save to JSON file
     try:
         with open(output_file, 'w', encoding='utf-8') as f:
