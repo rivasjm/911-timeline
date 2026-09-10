@@ -1,0 +1,44 @@
+{
+  "chunks": [
+    {
+      "decade": 1940,
+      "file": "chunks/timeline_1940s.json",
+      "count": 1
+    },
+    {
+      "decade": 1950,
+      "file": "chunks/timeline_1950s.json",
+      "count": 1
+    },
+    {
+      "decade": 1960,
+      "file": "chunks/timeline_1960s.json",
+      "count": 2
+    },
+    {
+      "decade": 1970,
+      "file": "chunks/timeline_1970s.json",
+      "count": 23
+    },
+    {
+      "decade": 1980,
+      "file": "chunks/timeline_1980s.json",
+      "count": 160
+    },
+    {
+      "decade": 1990,
+      "file": "chunks/timeline_1990s.json",
+      "count": 1320
+    },
+    {
+      "decade": 2000,
+      "file": "chunks/timeline_2000s.json",
+      "count": 5739
+    },
+    {
+      "decade": 2010,
+      "file": "chunks/timeline_2010s.json",
+      "count": 87
+    }
+  ]
+}

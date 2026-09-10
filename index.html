@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline 9/11 - Eventos Históricos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <h1 class="title">Timeline 9/11</h1>
+            <p class="subtitle">Eventos históricos relacionados con los ataques del 11 de septiembre</p>
+        </div>
+    </header>
+
+    <nav class="controls">
+        <div class="container">
+            <div class="control-group">
+                <input type="text" id="search" class="search-input" placeholder="Buscar eventos...">
+                <button id="search-btn" class="btn btn-primary">Buscar</button>
+            </div>
+            
+            <div class="control-group">
+                <select id="category-filter" class="filter-select">
+                    <option value="">Todas las categorías</option>
+                </select>
+                
+                <select id="decade-filter" class="filter-select">
+                    <option value="">Todas las décadas</option>
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label for="year-range" class="range-label">Año: <span id="year-display">Todos</span></label>
+                <input type="range" id="year-range" class="year-slider" min="1940" max="2010" step="1">
+            </div>
+        </div>
+    </nav>
+
+    <main class="main">
+        <div class="container">
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                <p>Cargando eventos...</p>
+            </div>
+            
+            <div id="stats" class="stats hidden">
+                <span id="event-count">0</span> eventos encontrados
+            </div>
+            
+            <div id="timeline" class="timeline">
+                <!-- Los eventos se cargarán aquí dinámicamente -->
+            </div>
+            
+            <div id="load-more" class="load-more hidden">
+                <button id="load-more-btn" class="btn btn-secondary">Cargar más eventos</button>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal" class="modal hidden">
+        <div class="modal-content">
+            <button class="modal-close" id="modal-close">&times;</button>
+            <div id="modal-body">
+                <!-- Contenido del evento seleccionado -->
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 Timeline 9/11. Datos históricos con fines educativos.</p>
+        </div>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
