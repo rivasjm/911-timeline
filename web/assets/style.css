@@ -597,17 +597,24 @@ main { min-width: 0; }
   margin-bottom: 0.7rem;
 }
 .year-nav {
+  position: sticky;
+  top: var(--sticky-top);
+  z-index: 40;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-bottom: 1rem;
+  gap: 0.18rem;
+  background: var(--bg);
+  padding: 0.3rem 0 0.35rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1px solid var(--border);
 }
 .year-nav button {
+  flex: 0 0 auto;
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 999px;
-  padding: 0.18rem 0.55rem;
-  font-size: 0.76rem;
+  padding: 0.1rem 0.36rem;
+  font-size: 0.68rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
 }
@@ -622,7 +629,7 @@ main { min-width: 0; }
 .year-section {
   border-top: 2px solid var(--border-strong);
   margin-bottom: 0.6rem;
-  scroll-margin-top: calc(var(--sticky-top) + 16px);
+  scroll-margin-top: calc(var(--sticky-top) + var(--year-nav-h, 46px) + 12px);
 }
 .year-header {
   display: flex;

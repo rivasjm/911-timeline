@@ -2042,14 +2042,22 @@
       else if (el.detailDialog.open) el.detailDialog.close();
     });
 
-    // Keep sticky offset accurate
+    // Keep sticky offsets accurate
     const topbar = $('topbar');
+    const yearNavEl = $('year-nav');
     if (topbar) {
       const update = () => {
         document.documentElement.style.setProperty('--sticky-top', topbar.offsetHeight + 'px');
+        if (yearNavEl) {
+          document.documentElement.style.setProperty('--year-nav-h', yearNavEl.offsetHeight + 'px');
+        }
       };
       update();
-      if (window.ResizeObserver) new ResizeObserver(update).observe(topbar);
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver(update);
+        ro.observe(topbar);
+        if (yearNavEl) ro.observe(yearNavEl);
+      }
       window.addEventListener('resize', update);
     }
 
