@@ -1236,13 +1236,7 @@
     const names = state.data;
     const tokens = state.activeSearchTokens;
     const dateNorm = formatNormalizedDate(ev, { short: false, withTime: true });
-    const pCode = PRECISION_CODES[ev.p];
-    const rCode = RELATION_CODES[ev.r];
-    const badges = [
-      `<span class="badge badge-precision">Precision: ${PRECISION_LABELS[pCode]}</span>`,
-      `<span class="badge">Relation: ${RELATION_LABELS[rCode]}</span>`,
-      `<span class="badge">Confidence: ${Math.round((ev.confidence || 0) * 100)}%</span>`
-    ];
+    const badges = [];
     if (ev.inferred) {
       badges.push('<span class="badge badge-warn">Inferred date (the title contained no explicit date)</span>');
     }
