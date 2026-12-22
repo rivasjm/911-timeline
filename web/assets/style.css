@@ -125,6 +125,13 @@ body.no-scroll { overflow: hidden; }
   margin: 0 auto;
   padding: 0 1.25rem;
 }
+.topbar .wrap {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding-left: 1.1rem;
+  padding-right: 88px;
+}
 
 .muted { color: var(--muted); }
 .small { font-size: 0.86rem; }
@@ -343,8 +350,6 @@ html[data-theme="dark"] .theme-icon .icon-sun { display: block; }
   min-width: 0;
   padding: 1rem 88px 3rem 1.5rem;
   width: 100%;
-  max-width: 1500px;
-  margin: 0 auto;
 }
 
 .filters {
@@ -1102,6 +1107,7 @@ mark { background: var(--highlight); color: inherit; padding: 0 0.05em; border-r
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 @media (max-width: 1020px) {
+  .topbar .wrap { padding-left: 0.85rem; padding-right: 0.85rem; }
   .layout { grid-template-columns: 1fr; min-height: 0; }
   .layout.filters-hidden { grid-template-columns: 1fr; }
   .layout > main { padding: 1rem 1.25rem 2.5rem; }
@@ -1150,6 +1156,7 @@ mark { background: var(--highlight); color: inherit; padding: 0 0.05em; border-r
 
 @media (max-width: 760px) {
   .wrap { padding-left: 0.85rem; padding-right: 0.85rem; }
+  .topbar .wrap { padding-left: 0.85rem; padding-right: 0.85rem; }
   .layout > main { padding: 0.8rem 0.85rem 2rem; }
   .filters-header { padding: 0.75rem 0.85rem 0.4rem; }
   .filters-body { padding: 0 0.85rem 0.9rem; }
