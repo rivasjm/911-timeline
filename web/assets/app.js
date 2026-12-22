@@ -1219,17 +1219,40 @@
       '<p class="muted">Loading event…</p>';
   }
 
-  function linkifyReference(ref) {
+  function cleanReferenceUrl(url) {
+    let current = String(url || '');
+    let timestamp = null;
+    for (let i = 0; i < 5; i++) {
+      const m = current.match(/^https?:\/\/web\.archive\.org\/web\/(\d+)(?:[a-z_]+)?\/(.+)$/i);
+      if (!m) break;
+      if (!timestamp) timestamp = m[1];
+      let target = m[2].replace(/^(https?):\/(?!\/)/i, '$1://');
+      if (!/^https?:\/\//i.test(target)) target = 'http://' + target;
+      current = target;
+    }
+    const original = current;
+    const link = timestamp ? `https://web.archive.org/web/${timestamp}/${original}` : original;
+    return { original, link, timestamp };
+  }
+
+  function formatReference(ref) {
     const raw = String(ref || '');
     const m = raw.match(/https?:\/\/[^\s<>"']+/);
-    if (!m) return escapeHtml(raw);
+    if (!m) return `<span class="ref-label">${escapeHtml(raw)}</span>`;
     const found = m[0].replace(/[.,;)]+$/, '');
     const trailingPunct = m[0].slice(found.length);
-    const idx = m.index;
-    const before = escapeHtml(raw.slice(0, idx));
-    const after = escapeHtml(trailingPunct + raw.slice(idx + m[0].length));
-    const href = escapeAttr(found);
-    return `${before}<a href="${href}" target="_blank" rel="noopener noreferrer">${escapeHtml(found)}</a>${after}`;
+    const before = raw.slice(0, m.index).replace(/\s*[-–—]\s*$/, '').trim();
+    const after = raw.slice(m.index + m[0].length);
+    const cleaned = cleanReferenceUrl(found);
+    let host = '';
+    try { host = new URL(cleaned.original).hostname.replace(/^www\./, ''); } catch (e) {}
+    const linkText = (host || 'source') + ' ↗';
+    return (
+      (before ? `<span class="ref-label">${escapeHtml(before)}</span> ` : '') +
+      `<a class="ref-link" href="${escapeAttr(cleaned.link)}" target="_blank" rel="noopener noreferrer" ` +
+      `title="${escapeAttr(cleaned.original)}">${escapeHtml(linkText)}</a>` +
+      (after || trailingPunct ? escapeHtml((after || '') + trailingPunct) : '')
+    );
   }
 
   function buildDetailHTML(ev, shardData) {
@@ -1272,7 +1295,8 @@
 
     const refs = shardData.references || [];
     const refsHtml = refs.length
-      ? `<ol class="ref-list">${refs.map((r) => `<li>${linkifyReference(r)}</li>`).join('')}</ol>`
+      ? `<p class="ref-help">Links open Internet Archive snapshots of the original sources when available.</p>` +
+        `<ol class="ref-list">${refs.map((r) => `<li>${formatReference(r)}</li>`).join('')}</ol>`
       : '<p class="muted small">No references.</p>';
 
     const shareUrl = location.origin + location.pathname + eventHref(ev.id);

@@ -1001,9 +1001,13 @@ mark { background: var(--highlight); color: inherit; padding: 0 0.05em; border-r
 }
 .tag-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .tag-btn.tag-entity { border-color: var(--accent-2); }
+.ref-help { margin: 0 0 0.45rem; color: var(--muted); font-size: 0.78rem; }
 .ref-list { margin: 0; padding-left: 1.15rem; font-size: 0.84rem; color: var(--ink-soft); }
-.ref-list li { margin-bottom: 0.35rem; overflow-wrap: anywhere; }
-.ref-list a { word-break: break-word; }
+.ref-list li { margin-bottom: 0.4rem; overflow-wrap: anywhere; }
+.ref-list li::marker { color: var(--muted); }
+.ref-label { color: var(--ink-soft); }
+.ref-link { white-space: nowrap; font-weight: 600; text-decoration: none; border-bottom: 1px dotted currentColor; }
+.ref-link:hover { color: var(--accent); border-bottom-color: var(--accent); }
 .share-url { font-size: 0.78rem; color: var(--muted); margin-top: 0.8rem; overflow-wrap: anywhere; }
 .detail-context-note { color: var(--muted); font-size: 0.8rem; }
 
