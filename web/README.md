@@ -16,9 +16,9 @@ relative paths so it can be published at
   with a precomputed inverted index, prefix matching, case- and
   accent-insensitive matching, debounce, match highlighting and the `/` keyboard
   shortcut.
-- **Combinable filters**: date range, timeline, category, entity, source
-  (original domain), with-image-only and with-time-only. The full state is
-  reflected in the URL for sharing views (`?q=…&from=…&to=…`).
+- **Combinable filters**: date range, timeline, category, entity and source
+  (original domain). The full state is reflected in the URL for sharing views
+  (`?q=…&from=…&to=…`).
 - **Event detail** in an accessible dialog: title, normalized English date,
   original `date_text`, precision/relation/confidence badges, inferred-date
   marker, full body with highlighting, image + caption (or placeholder if the
@@ -129,7 +129,7 @@ python3 -m http.server 8000 --directory /tmp/site
   chronological order; highlighting is applied to titles, excerpts and detail
   bodies.
 - **URL**: parameters `q`, `from`, `to`, `timeline`,
-  `category`, `entity`, `domain`, `image`, `time`, `event`.
+  `category`, `entity`, `domain`, `event`.
   `history.replaceState` is used for filters/search and `pushState` when opening
   a detail view; `popstate` restores the view.
 - **Performance**: the initial index is 3.3 MB uncompressed / ~1.1 MB gzip; cards
@@ -162,7 +162,7 @@ The `.github/workflows/pages.yml` workflow:
 - Served locally under the `/911-timeline/` subpath with `http.server` and tested
   with headless Chromium (Playwright): loads with no console errors or 404
   requests; search (`pentagon`), highlighting, detail view, previous/next,
-  missing-image fallback, filters by year/month/time, shareable URL,
+  missing-image fallback, filters by year/month, shareable URL,
   `/` shortcut, entity explorer, “About” dialog, dark mode and mobile viewport
   without horizontal overflow.
 - 11 referenced images do not exist in `data/img/`; the fallback placeholder was

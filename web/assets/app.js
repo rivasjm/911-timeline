@@ -37,9 +37,7 @@
       timeline: '',
       category: '',
       entity: '',
-      domain: '',
-      image: false,
-      time: false
+      domain: ''
     },
     query: '',
     searchIndex: null,
@@ -256,8 +254,6 @@
     if (f.category) p.set('category', f.category);
     if (f.entity) p.set('entity', f.entity);
     if (f.domain) p.set('domain', f.domain);
-    if (f.image) p.set('image', '1');
-    if (f.time) p.set('time', '1');
     if (includeEvent !== false && state.detailId) p.set('event', state.detailId);
     return p;
   }
@@ -290,8 +286,6 @@
     f.category = params.get('category') || '';
     f.entity = params.get('entity') || '';
     f.domain = params.get('domain') || '';
-    f.image = params.get('image') === '1';
-    f.time = params.get('time') === '1';
     return params.get('event') || null;
   }
 
@@ -566,8 +560,6 @@
         }
         if (!hit) continue;
       }
-      if (f.image && !ev.imgOk) continue;
-      if (f.time && !ev.time) continue;
       if (searchSet && !searchSet.has(ev.idx)) continue;
       filtered.push(ev);
     }
@@ -625,8 +617,6 @@
     if (f.category) n++;
     if (f.entity) n++;
     if (f.domain) n++;
-    if (f.image) n++;
-    if (f.time) n++;
     return n;
   }
 
@@ -637,8 +627,6 @@
     el.filterTimeline.value = f.timeline || '';
     el.filterCategory.value = f.category || '';
     if (el.filterEntity.value !== f.entity) el.filterEntity.value = f.entity;
-    el.filterImage.checked = !!f.image;
-    el.filterTime.checked = !!f.time;
     if (el.searchInput.value !== state.query) el.searchInput.value = state.query;
     el.searchClear.hidden = !el.searchInput.value;
     if (el.filtersCount) {
@@ -666,8 +654,6 @@
     if (f.category) add('Category: ' + f.category, 'category');
     if (f.entity) add('Entity: ' + f.entity, 'entity');
     if (f.domain) add('Source: ' + f.domain, 'domain');
-    if (f.image) add('With image only', 'image');
-    if (f.time) add('With time only', 'time');
     el.activeFilters.innerHTML = chips.join('');
   }
 
@@ -678,8 +664,6 @@
     else if (which === 'category') f.category = '';
     else if (which === 'entity') f.entity = '';
     else if (which === 'domain') f.domain = '';
-    else if (which === 'image') f.image = false;
-    else if (which === 'time') f.time = false;
     applyFilters();
   }
 
@@ -705,8 +689,6 @@
     f.category = '';
     f.entity = '';
     f.domain = '';
-    f.image = false;
-    f.time = false;
     clearTimeout(entityFilterTimer);
     clearSearch();
   }
@@ -1591,9 +1573,7 @@
           timeline: state.filters.timeline || null,
           category: state.filters.category || null,
           entity: state.filters.entity || null,
-          domain: state.filters.domain || null,
-          image: state.filters.image,
-          time: state.filters.time
+          domain: state.filters.domain || null
         },
         events: rowsOut
       };
@@ -1651,7 +1631,7 @@
       'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
       'clear-filters', 'filter-from', 'filter-to',
       'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
-      'entity-explore-link', 'filter-image', 'filter-time', 'active-filters',
+      'entity-explore-link', 'active-filters',
       'metric-row', 'stats-subtitle', 'global-totals', 'year-chart', 'month-chart',
       'month-chart-title', 'month-chart-note', 'precision-chart', 'relation-chart',
       'top-entities', 'top-categories', 'top-timelines', 'top-domains',
@@ -1946,8 +1926,6 @@
       state.filters.entity = el.filterEntity.value.trim();
       applyFilters();
     });
-    el.filterImage.addEventListener('change', () => { state.filters.image = el.filterImage.checked; applyFilters(); });
-    el.filterTime.addEventListener('change', () => { state.filters.time = el.filterTime.checked; applyFilters(); });
     el.clearFilters.addEventListener('click', clearAllFilters);
     el.emptyClear.addEventListener('click', clearAllFilters);
 
