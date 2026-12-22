@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-22">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-23">
   <script>
     (function () {
       try {
@@ -122,7 +122,7 @@
   </div>
 
   <div class="wrap layout">
-    <aside class="filters" aria-label="Timeline filters">
+    <aside class="filters" id="filters-panel" aria-label="Timeline filters">
       <details class="filters-details" id="filters-details" open>
         <summary>
           <span>Filters</span>
@@ -182,6 +182,7 @@
         <div class="timeline-sticky" id="timeline-sticky">
           <div class="timeline-toolbar">
             <div class="timeline-toolbar-info">
+              <button type="button" class="btn btn-small" id="toggle-filters" aria-controls="filters-panel" aria-expanded="true" title="Hide filter panel">Hide filters</button>
               <h2 id="timeline-title" class="visually-hidden">Timeline</h2>
               <p id="result-count" class="result-count" role="status" aria-live="polite">Loading data…</p>
             </div>
@@ -378,7 +379,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-22" defer></script>
+  <script src="assets/app.js?v=20261222-23" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->

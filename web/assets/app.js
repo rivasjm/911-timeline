@@ -1629,7 +1629,7 @@
   // ------------------------------------------------------------------
   function bindElements() {
     const ids = [
-      'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'open-license', 'random-btn',
+      'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'open-license', 'random-btn', 'toggle-filters',
       'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
       'clear-filters', 'filter-from', 'filter-to',
       'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
@@ -1738,6 +1738,27 @@
     // Theme
     el.themeToggle.addEventListener('click', toggleTheme);
     updateThemeButton();
+
+    // Collapsible filter panel
+    const layoutEl = document.querySelector('.layout');
+    const setFiltersHidden = (hidden, persist) => {
+      if (!layoutEl || !el.toggleFilters) return;
+      layoutEl.classList.toggle('filters-hidden', hidden);
+      el.toggleFilters.textContent = hidden ? 'Show filters' : 'Hide filters';
+      el.toggleFilters.title = hidden ? 'Show filter panel' : 'Hide filter panel';
+      el.toggleFilters.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+      if (persist) {
+        try { localStorage.setItem('911-filters-hidden', hidden ? '1' : '0'); } catch (e) {}
+      }
+    };
+    let filtersHidden = false;
+    try { filtersHidden = localStorage.getItem('911-filters-hidden') === '1'; } catch (e) {}
+    setFiltersHidden(filtersHidden, false);
+    if (el.toggleFilters) {
+      el.toggleFilters.addEventListener('click', () => {
+        setFiltersHidden(!layoutEl.classList.contains('filters-hidden'), true);
+      });
+    }
 
     // Dialogs open/close
     el.openEntities = $('open-entities');

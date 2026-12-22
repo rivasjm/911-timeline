@@ -311,6 +311,8 @@ body.no-scroll { overflow: hidden; }
   padding-top: 1.1rem;
   padding-bottom: 3rem;
 }
+.layout.filters-hidden { grid-template-columns: minmax(0, 1fr); }
+.layout.filters-hidden .filters { display: none; }
 
 .filters {
   position: sticky;
@@ -597,7 +599,7 @@ main { min-width: 0; }
   flex-wrap: wrap;
   margin-bottom: 0.2rem;
 }
-.timeline-toolbar-info { min-width: 0; }
+.timeline-toolbar-info { min-width: 0; display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
 .toolbar-actions .btn-small { padding: 0.22rem 0.45rem; font-size: 0.75rem; }
 .result-count { margin: 0; color: var(--muted); font-size: 0.78rem; }
 .toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
