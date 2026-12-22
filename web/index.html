@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>911 Timeline · Documented chronology of 9/11</title>
   <meta name="description" content="Interactive chronology of 7,356 events about 9/11 and its antecedents, based on the complete 9/11 timeline from History Commons recovered via the Internet Archive.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://rivasjm.github.io/911-timeline/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="911 Timeline">
   <meta property="og:locale" content="en_US">
@@ -24,7 +26,44 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#8b1e1e">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/style.css?v=20261222-9">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://rivasjm.github.io/911-timeline/#website",
+        "name": "911 Timeline",
+        "url": "https://rivasjm.github.io/911-timeline/",
+        "description": "Interactive chronology of 7,356 events about 9/11 and its antecedents, based on the complete 9/11 timeline from History Commons recovered via the Internet Archive.",
+        "inLanguage": "en",
+        "isBasedOn": "http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline"
+      },
+      {
+        "@type": "Dataset",
+        "@id": "https://rivasjm.github.io/911-timeline/#dataset",
+        "name": "History Commons Complete 9/11 Timeline",
+        "description": "Chronology of 7,356 events about 9/11 and its antecedents with 30,571 references, 5,706 entities and 147 categories, recovered via the Internet Archive and normalized for browsing and search.",
+        "url": "https://rivasjm.github.io/911-timeline/",
+        "isAccessibleForFree": true,
+        "inLanguage": "en",
+        "creator": {
+          "@type": "Organization",
+          "name": "History Commons"
+        },
+        "keywords": ["9/11", "September 11 attacks", "History Commons", "timeline", "chronology", "archive"],
+        "distribution": [
+          {
+            "@type": "DataDownload",
+            "encodingFormat": "application/json",
+            "contentUrl": "https://rivasjm.github.io/911-timeline/data/index.json"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="assets/style.css?v=20261222-10">
   <script>
     (function () {
       try {
@@ -324,7 +363,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-9" defer></script>
+  <script src="assets/app.js?v=20261222-10" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->
