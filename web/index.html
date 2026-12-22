@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-11">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-12">
   <script>
     (function () {
       try {
@@ -121,7 +121,8 @@
   </div>
 
   <div class="wrap layout">
-    <aside class="filters" aria-label="Timeline filters">
+    <aside class="sidebar" aria-label="Timeline filters and credits">
+      <div class="filters">
       <details class="filters-details" id="filters-details" open>
         <summary>
           <span>Filters</span>
@@ -184,6 +185,11 @@
           </form>
         </div>
       </details>
+      </div>
+      <div class="sidebar-foot">
+        <p>Public-interest project based on the <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> timeline, recovered via the Internet Archive.</p>
+        <p>Content licensed <a href="https://creativecommons.org/licenses/by-nc-sa/1.0/" target="_blank" rel="license noopener noreferrer">CC BY-NC-SA 1.0</a> · <a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">GitHub</a> · <button type="button" class="btn-link inline" data-open-about>About</button></p>
+      </div>
     </aside>
 
     <main id="main">
@@ -213,10 +219,6 @@
         <div id="timeline-sentinel" aria-hidden="true"></div>
       </section>
 
-      <footer class="site-footer">
-        <p>Public-interest project based on the <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> timeline (recovered via the Internet Archive). Original texts are in English; the interface and normalized dates are generated automatically.</p>
-        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">Code and data on GitHub</a> · <button type="button" class="btn-link inline" data-open-about>Methodology</button> · Content licensed <a href="https://creativecommons.org/licenses/by-nc-sa/1.0/" target="_blank" rel="license noopener noreferrer">CC BY-NC-SA 1.0</a> · No cookies; cookieless aggregate analytics via Cloudflare Web Analytics.</p>
-      </footer>
     </main>
   </div>
 
@@ -366,7 +368,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-11" defer></script>
+  <script src="assets/app.js?v=20261222-12" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->
