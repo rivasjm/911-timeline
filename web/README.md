@@ -16,7 +16,7 @@ relative paths so it can be published at
   with a precomputed inverted index, prefix matching, case- and
   accent-insensitive matching, debounce, match highlighting and the `/` keyboard
   shortcut.
-- **Combinable filters**: date range, timeline, category, entity and source
+- **Combinable filters**: date range, category, entity and source
   (original domain). The full state is reflected in the URL for sharing views
   (`?q=…&from=…&to=…`).
 - **Event detail** in an accessible dialog: title, normalized English date,
@@ -128,7 +128,7 @@ python3 -m http.server 8000 --directory /tmp/site
   search box (or when opening a URL with `q=`). Results in the timeline are in
   chronological order; highlighting is applied to titles, excerpts and detail
   bodies.
-- **URL**: parameters `q`, `from`, `to`, `timeline`,
+- **URL**: parameters `q`, `from`, `to`,
   `category`, `entity`, `domain`, `event`.
   `history.replaceState` is used for filters/search and `pushState` when opening
   a detail view; `popstate` restores the view.

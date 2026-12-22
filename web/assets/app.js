@@ -36,7 +36,6 @@
     filters: {
       from: '',
       to: '',
-      timeline: '',
       category: '',
       entity: '',
       domain: ''
@@ -252,7 +251,6 @@
     if (state.query.trim()) p.set('q', state.query.trim());
     if (f.from) p.set('from', f.from);
     if (f.to) p.set('to', f.to);
-    if (f.timeline) p.set('timeline', f.timeline);
     if (f.category) p.set('category', f.category);
     if (f.entity) p.set('entity', f.entity);
     if (f.domain) p.set('domain', f.domain);
@@ -284,7 +282,6 @@
     state.query = params.get('q') || '';
     f.from = params.get('from') || '';
     f.to = params.get('to') || '';
-    f.timeline = params.get('timeline') || '';
     f.category = params.get('category') || '';
     f.entity = params.get('entity') || '';
     f.domain = params.get('domain') || '';
@@ -533,7 +530,6 @@
     const f = state.filters;
     const from = f.from || '';
     const to = f.to || '';
-    const timelineId = f.timeline ? state.data.timelines.indexOf(f.timeline) : -1;
     const categoryId = f.category ? state.data.categories.indexOf(f.category) : -1;
     const domainId = f.domain ? state.data.domains.indexOf(f.domain) : -1;
     let entityIds = null;
@@ -551,7 +547,6 @@
       const ev = state.events[i];
       if (from && ev.start < from) continue;
       if (to && ev.start > to) continue;
-      if (timelineId >= 0 && !ev.timelines.includes(timelineId)) continue;
       if (categoryId >= 0 && !ev.categories.includes(categoryId)) continue;
       if (domainId >= 0 && !ev.domains.includes(domainId)) continue;
       if (f.entity) {
@@ -615,7 +610,6 @@
     const f = state.filters;
     let n = 0;
     if (f.from || f.to) n++;
-    if (f.timeline) n++;
     if (f.category) n++;
     if (f.entity) n++;
     if (f.domain) n++;
@@ -626,7 +620,6 @@
     const f = state.filters;
     if (el.filterFrom.value !== f.from) el.filterFrom.value = f.from;
     if (el.filterTo.value !== f.to) el.filterTo.value = f.to;
-    el.filterTimeline.value = f.timeline || '';
     el.filterCategory.value = f.category || '';
     if (el.filterEntity.value !== f.entity) el.filterEntity.value = f.entity;
     if (el.searchInput.value !== state.query) el.searchInput.value = state.query;
@@ -652,7 +645,6 @@
         : f.from ? `From ${f.from}` : `Until ${f.to}`;
       add(label, 'dates');
     }
-    if (f.timeline) add('Timeline: ' + f.timeline, 'timeline');
     if (f.category) add('Category: ' + f.category, 'category');
     if (f.entity) add('Entity: ' + f.entity, 'entity');
     if (f.domain) add('Source: ' + f.domain, 'domain');
@@ -662,7 +654,6 @@
   function removeFilter(which) {
     const f = state.filters;
     if (which === 'dates') { f.from = ''; f.to = ''; }
-    else if (which === 'timeline') f.timeline = '';
     else if (which === 'category') f.category = '';
     else if (which === 'entity') f.entity = '';
     else if (which === 'domain') f.domain = '';
@@ -687,7 +678,6 @@
     const f = state.filters;
     f.from = '';
     f.to = '';
-    f.timeline = '';
     f.category = '';
     f.entity = '';
     f.domain = '';
@@ -1148,6 +1138,10 @@
       if (!items.length) return '<li class="muted">No data</li>';
       return items.map(([id, count]) => {
         const name = names[id];
+        if (!action) {
+          return `<li><span class="top-static">${escapeHtml(name)}</span>` +
+            `<span class="n">${fmtNumber(count)}</span></li>`;
+        }
         const active = activeValue && activeValue === name;
         return `<li><button type="button" class="${active ? 'is-active' : ''}" data-stat-action="${action}" data-value="${escapeAttr(name)}" ` +
           `aria-pressed="${active}" title="${escapeAttr(name)}: ${fmtNumber(count)} events">${escapeHtml(name)}</button>` +
@@ -1156,7 +1150,7 @@
     }
     el.topEntities.innerHTML = listHTML(sortedTop(entCounts, state.data.entities, 12), state.data.entities, 'entity', f.entity);
     el.topCategories.innerHTML = listHTML(sortedTop(catCounts, state.data.categories, 12), state.data.categories, 'category', f.category);
-    el.topTimelines.innerHTML = listHTML(sortedTop(tlCounts, state.data.timelines, 12), state.data.timelines, 'timeline', f.timeline);
+    el.topTimelines.innerHTML = listHTML(sortedTop(tlCounts, state.data.timelines, 12), state.data.timelines, null, null);
     el.topDomains.innerHTML = listHTML(sortedTop(domCounts, state.data.domains, 12), state.data.domains, 'domain', f.domain);
   }
 
@@ -1180,9 +1174,6 @@
       applyFilters();
     } else if (action === 'category') {
       f.category = f.category === value ? '' : value;
-      applyFilters();
-    } else if (action === 'timeline') {
-      f.timeline = f.timeline === value ? '' : value;
       applyFilters();
     } else if (action === 'domain') {
       f.domain = f.domain === value ? '' : value;
@@ -1283,11 +1274,15 @@
 
     const tagSection = (title, ids, namesArr, type) => {
       if (!ids || !ids.length) return '';
+      const clickable = type !== 'timeline';
       const btns = ids.map((id) => {
         const name = namesArr[id];
+        if (!clickable) {
+          return `<span class="tag-btn tag-static">${escapeHtml(name)}</span>`;
+        }
         return `<button type="button" class="tag-btn${type === 'entity' ? ' tag-entity' : ''}" ` +
           `data-tag-type="${type}" data-tag-value="${escapeAttr(name)}" ` +
-          `title="Filter by ${type === 'entity' ? 'entity' : type === 'category' ? 'category' : 'timeline'}">` +
+          `title="Filter by ${type === 'entity' ? 'entity' : 'category'}">` +
           `${escapeHtml(name)}</button>`;
       }).join('');
       return `<section class="detail-section"><h3>${title}</h3><div class="tag-list">${btns}</div></section>`;
@@ -1642,7 +1637,6 @@
         filters: {
           from: state.filters.from || null,
           to: state.filters.to || null,
-          timeline: state.filters.timeline || null,
           category: state.filters.category || null,
           entity: state.filters.entity || null,
           domain: state.filters.domain || null
@@ -1701,7 +1695,7 @@
       'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'open-license', 'random-btn', 'toggle-filters',
       'search-input', 'search-clear', 'search-status', 'filters-count',
       'clear-filters', 'filter-from', 'filter-to',
-      'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
+      'filter-category', 'filter-entity', 'entity-datalist',
       'entity-explore-link', 'active-filters',
       'metric-row', 'stats-subtitle', 'global-totals', 'year-chart', 'month-chart',
       'month-chart-title', 'month-chart-note', 'precision-chart', 'relation-chart',
@@ -1719,7 +1713,6 @@
     // aliases with explicit names used above
     el.filterFrom = $('filter-from');
     el.filterTo = $('filter-to');
-    el.filterTimeline = $('filter-timeline');
     el.filterCategory = $('filter-category');
     el.filterEntity = $('filter-entity');
     el.searchInput = $('search-input');
@@ -1779,11 +1772,8 @@
       const freq = new Map((list || []).map(([name, count]) => [name, count]));
       return items.slice().sort((a, b) => (freq.get(b) || 0) - (freq.get(a) || 0) || a.localeCompare(b));
     };
-    const timelines = orderMap(stats.topTimelines, state.data.timelines);
     const categories = orderMap(stats.topCategories, state.data.categories);
 
-    el.filterTimeline.innerHTML = '<option value="">All timelines</option>' +
-      timelines.map((t) => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('');
     el.filterCategory.innerHTML = '<option value="">All categories</option>' +
       categories.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
 
@@ -1912,7 +1902,6 @@
       if (!type || !value) return;
       if (type === 'entity') state.filters.entity = value;
       else if (type === 'category') state.filters.category = value;
-      else if (type === 'timeline') state.filters.timeline = value;
       if (el.entitiesDialog.open) el.entitiesDialog.close();
       closeDetail();
       applyFilters();
@@ -2015,7 +2004,6 @@
     // Filters
     el.filterFrom.addEventListener('change', () => { state.filters.from = el.filterFrom.value; applyFilters(); });
     el.filterTo.addEventListener('change', () => { state.filters.to = el.filterTo.value; applyFilters(); });
-    el.filterTimeline.addEventListener('change', () => { state.filters.timeline = el.filterTimeline.value; applyFilters(); });
     el.filterCategory.addEventListener('change', () => { state.filters.category = el.filterCategory.value; applyFilters(); });
     el.filterEntity.addEventListener('input', () => {
       clearTimeout(entityFilterTimer);
