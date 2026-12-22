@@ -131,7 +131,7 @@ python3 -m http.server 8000 --directory /tmp/site
   o usar el buscador (o al abrir una URL con `q=`). El orden de resultados en la
   cronología es cronológico; el resaltado se aplica en títulos, extractos y
   cuerpo del detalle.
-- **URL**: parámetros `q`, `from`, `to`, `precision`, `relation`, `timeline`,
+- **URL**: parámetros `q`, `from`, `to`, `precision`, `timeline`,
   `category`, `entity`, `domain`, `image`, `time`, `event`. Se usa
   `history.replaceState` para filtros/búsqueda y `pushState` al abrir detalle;
   `popstate` restaura la vista.

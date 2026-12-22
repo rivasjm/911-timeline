@@ -524,6 +524,8 @@ main { min-width: 0; }
   color: var(--ink-soft);
 }
 .hbar:hover { background: var(--bg-soft); color: var(--ink); }
+.hbar.is-static { cursor: default; }
+.hbar.is-static:hover { background: transparent; color: var(--ink-soft); }
 .hbar.is-active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .hbar .hbar-track { height: 8px; background: var(--bg-soft); border-radius: 999px; overflow: hidden; }
 .hbar .hbar-fill { height: 100%; background: var(--accent-2); border-radius: 999px; }

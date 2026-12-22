@@ -35,7 +35,6 @@
       from: '',
       to: '',
       precision: new Set(),
-      relation: new Set(),
       timeline: '',
       category: '',
       entity: '',
@@ -246,7 +245,6 @@
     if (f.from) p.set('from', f.from);
     if (f.to) p.set('to', f.to);
     if (f.precision.size) p.set('precision', Array.from(f.precision).join(','));
-    if (f.relation.size) p.set('relation', Array.from(f.relation).join(','));
     if (f.timeline) p.set('timeline', f.timeline);
     if (f.category) p.set('category', f.category);
     if (f.entity) p.set('entity', f.entity);
@@ -285,11 +283,6 @@
       (params.get('precision') || '')
         .split(',')
         .filter((x) => PRECISION_CODES.includes(x))
-    );
-    f.relation = new Set(
-      (params.get('relation') || '')
-        .split(',')
-        .filter((x) => RELATION_CODES.includes(x))
     );
     f.timeline = params.get('timeline') || '';
     f.category = params.get('category') || '';
@@ -543,7 +536,6 @@
     const from = f.from || '';
     const to = f.to || '';
     const pSet = f.precision;
-    const rSet = f.relation;
     const timelineId = f.timeline ? state.data.timelines.indexOf(f.timeline) : -1;
     const categoryId = f.category ? state.data.categories.indexOf(f.category) : -1;
     const domainId = f.domain ? state.data.domains.indexOf(f.domain) : -1;
@@ -563,7 +555,6 @@
       if (from && ev.start < from) continue;
       if (to && ev.start > to) continue;
       if (pSet.size && !pSet.has(PRECISION_CODES[ev.p])) continue;
-      if (rSet.size && !rSet.has(RELATION_CODES[ev.r])) continue;
       if (timelineId >= 0 && !ev.timelines.includes(timelineId)) continue;
       if (categoryId >= 0 && !ev.categories.includes(categoryId)) continue;
       if (domainId >= 0 && !ev.domains.includes(domainId)) continue;
@@ -631,7 +622,6 @@
     let n = 0;
     if (f.from || f.to) n++;
     if (f.precision.size) n++;
-    if (f.relation.size) n++;
     if (f.timeline) n++;
     if (f.category) n++;
     if (f.entity) n++;
@@ -654,8 +644,6 @@
     el.searchClear.hidden = !el.searchInput.value;
     const pBoxes = el.precisionFilters.querySelectorAll('input[type="checkbox"]');
     pBoxes.forEach((cb) => { cb.checked = f.precision.has(cb.value); });
-    const rBoxes = el.relationFilters.querySelectorAll('input[type="checkbox"]');
-    rBoxes.forEach((cb) => { cb.checked = f.relation.has(cb.value); });
     if (el.filtersCount) {
       const n = countActiveFilters();
       el.filtersCount.textContent = n ? `${n} active` : '';
@@ -678,7 +666,6 @@
       add(label, 'dates');
     }
     if (f.precision.size) add('Precision: ' + Array.from(f.precision).map((x) => PRECISION_LABELS[x]).join(', '), 'precision');
-    if (f.relation.size) add('Relation: ' + Array.from(f.relation).map((x) => RELATION_LABELS[x]).join(', '), 'relation');
     if (f.timeline) add('Timeline: ' + f.timeline, 'timeline');
     if (f.category) add('Category: ' + f.category, 'category');
     if (f.entity) add('Entity: ' + f.entity, 'entity');
@@ -692,7 +679,6 @@
     const f = state.filters;
     if (which === 'dates') { f.from = ''; f.to = ''; }
     else if (which === 'precision') f.precision.clear();
-    else if (which === 'relation') f.relation.clear();
     else if (which === 'timeline') f.timeline = '';
     else if (which === 'category') f.category = '';
     else if (which === 'entity') f.entity = '';
@@ -721,7 +707,6 @@
     f.from = '';
     f.to = '';
     f.precision.clear();
-    f.relation.clear();
     f.timeline = '';
     f.category = '';
     f.entity = '';
@@ -1082,15 +1067,12 @@
         `<span class="hbar-n">${fmtNumber(count)}</span></button>`;
     }).join('');
     const maxR = Math.max(1, ...rCounts);
-    const activeR = f.relation.size === 1 ? Array.from(f.relation)[0] : null;
     el.relationChart.innerHTML = RELATION_CODES.map((code, i) => {
       const count = rCounts[i];
-      const active = activeR === code;
-      return `<button type="button" class="hbar${active ? ' is-active' : ''}" data-stat-action="relation" data-value="${code}" ` +
-        `aria-pressed="${active}" aria-label="Relation ${RELATION_LABELS[code]}: ${fmtNumber(count)} events. Filter">` +
+      return `<div class="hbar is-static" aria-label="Relation ${RELATION_LABELS[code]}: ${fmtNumber(count)} events">` +
         `<span>${RELATION_LABELS[code]}</span>` +
         `<span class="hbar-track"><span class="hbar-fill" style="width:${Math.round((count / maxR) * 100)}%"></span></span>` +
-        `<span class="hbar-n">${fmtNumber(count)}</span></button>`;
+        `<span class="hbar-n">${fmtNumber(count)}</span></div>`;
     }).join('');
 
     // Top lists
@@ -1143,10 +1125,6 @@
     } else if (action === 'precision') {
       if (f.precision.size === 1 && f.precision.has(value)) f.precision.clear();
       else { f.precision.clear(); f.precision.add(value); }
-      applyFilters();
-    } else if (action === 'relation') {
-      if (f.relation.size === 1 && f.relation.has(value)) f.relation.clear();
-      else { f.relation.clear(); f.relation.add(value); }
       applyFilters();
     } else if (action === 'entity') {
       f.entity = f.entity === value ? '' : value;
@@ -1598,7 +1576,6 @@
           from: state.filters.from || null,
           to: state.filters.to || null,
           precision: Array.from(state.filters.precision),
-          relation: Array.from(state.filters.relation),
           timeline: state.filters.timeline || null,
           category: state.filters.category || null,
           entity: state.filters.entity || null,
@@ -1660,7 +1637,7 @@
     const ids = [
       'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'random-btn',
       'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
-      'clear-filters', 'filter-from', 'filter-to', 'precision-filters', 'relation-filters',
+      'clear-filters', 'filter-from', 'filter-to', 'precision-filters',
       'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
       'entity-explore-link', 'filter-image', 'filter-time', 'active-filters',
       'metric-row', 'stats-subtitle', 'global-totals', 'year-chart', 'month-chart',
@@ -1683,7 +1660,6 @@
     el.filterCategory = $('filter-category');
     el.filterEntity = $('filter-entity');
     el.precisionFilters = $('precision-filters');
-    el.relationFilters = $('relation-filters');
     el.searchInput = $('search-input');
     el.searchClear = $('search-clear');
     el.searchStatus = $('search-status');
@@ -1747,9 +1723,6 @@
 
     el.precisionFilters.innerHTML = PRECISION_CODES.map((code) =>
       `<label class="check"><input type="checkbox" value="${code}"> ${PRECISION_LABELS[code]}</label>`
-    ).join('');
-    el.relationFilters.innerHTML = RELATION_CODES.map((code) =>
-      `<label class="check"><input type="checkbox" value="${code}"> ${RELATION_LABELS[code]}</label>`
     ).join('');
 
     const datalistFrag = document.createDocumentFragment();
@@ -1943,13 +1916,6 @@
       if (!cb) return;
       if (cb.checked) state.filters.precision.add(cb.value);
       else state.filters.precision.delete(cb.value);
-      applyFilters();
-    });
-    el.relationFilters.addEventListener('change', (e) => {
-      const cb = e.target.closest('input[type="checkbox"]');
-      if (!cb) return;
-      if (cb.checked) state.filters.relation.add(cb.value);
-      else state.filters.relation.delete(cb.value);
       applyFilters();
     });
     el.filterTimeline.addEventListener('change', () => { state.filters.timeline = el.filterTimeline.value; applyFilters(); });
