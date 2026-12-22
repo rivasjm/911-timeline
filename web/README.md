@@ -174,5 +174,7 @@ The `.github/workflows/pages.yml` workflow:
 
 Original English content from History Commons, recovered via the Internet
 Archive; non-profit educational project. Date normalization is heuristic and may
-fail on ambiguous expressions. Code and data:
+fail on ambiguous expressions. Content and data are licensed under
+[CC BY-NC-SA 1.0](https://creativecommons.org/licenses/by-nc-sa/1.0/); see
+[`../LICENSE`](../LICENSE). Code and data:
 <https://github.com/rivasjm/911-timeline>.

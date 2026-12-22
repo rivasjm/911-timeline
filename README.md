@@ -70,6 +70,13 @@ GitHub Actions** and re-run the workflow (or push to `main`). The expected URL i
 <https://rivasjm.github.io/911-timeline/>. Paths are relative, so it works under
 that subpath.
 
+## License
+
+The timeline content and data come from History Commons and are licensed under
+[CC BY-NC-SA 1.0](https://creativecommons.org/licenses/by-nc-sa/1.0/). The code in
+this repository is released under the same license. See [`LICENSE`](LICENSE) for
+details.
+
 ## Dates (`event_dates.json`)
 
 Map `id -> {date_start, date_end, date_precision, date_relation, time_start, date_text, date_confidence}`,
