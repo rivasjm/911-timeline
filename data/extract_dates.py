@@ -28,12 +28,41 @@ SEASONS = {"spring": 3, "summer": 6, "autumn": 9, "fall": 9, "winter": 12}
 PRECISION_ORDER = {"decade": 0, "year": 1, "month": 2, "day": 3}
 CONFIDENCE = {"day": 0.95, "month": 0.8, "year": 0.65, "decade": 0.4}
 
-TIME_RE = re.compile(r"\b(\d{1,2}):(\d{2})\s*(a\.m\.|p\.m\.|am|pm)", re.I)
+TIME_RE = re.compile(r"\b(\d{1,2})[:.](\d{2})\s*(a\.m\.|p\.m\.|am|pm)", re.I)
 YEAR_RE = re.compile(r"\b((?:19|20)\d{2})\b")
+TIME_PREFIX_RE = re.compile(r"\d{1,2}[:.]\d{2}")
+TIME_QUALIFIER_RE = re.compile(r"\b(morning|afternoon|evening|noon|midday|night|a\.?m\.?|p\.?m\.?)\b", re.I)
 
 
 def _month(name: str) -> int:
     return MONTHS[name.lower().rstrip(".")]
+
+
+def strip_leading_time_prefix(text: str) -> str:
+    """Drop a leading time-of-day qualifier that precedes the actual date.
+
+    Examples:
+      "(Between 5:45 a.m. and 5:53 a.m.) September 11, 2001"
+      "(Early Morning) September 11, 2001"
+      "8:38 a.m. and After September 11, 2001"
+    """
+    while True:
+        m = re.match(r"^\(([^)]*)\)\s*", text)
+        if not m:
+            break
+        inner = m.group(1)
+        has_time = TIME_PREFIX_RE.search(inner) or TIME_QUALIFIER_RE.search(inner)
+        has_date = re.search(r"\b(?:%s)\b|\b(?:19|20)\d{2}\b" % MONTH_RE, inner, re.I)
+        if has_time and not has_date:
+            text = text[m.end():]
+        else:
+            break
+    date_m = re.search(r"\b(?:%s)\b|\b(?:19|20)\d{2}\b" % MONTH_RE, text, re.I)
+    if date_m and date_m.start() > 0:
+        prefix = text[:date_m.start()]
+        if TIME_PREFIX_RE.search(prefix) or TIME_QUALIFIER_RE.search(prefix):
+            text = text[date_m.start():]
+    return text
 
 
 def iso(year: int, month: Optional[int], day: Optional[int]) -> str:
@@ -72,12 +101,16 @@ def split_date_part(title: str) -> str:
 def clean_text(text: str) -> str:
     """Normalize the date expression: parens, dashes, leading times and day parts."""
     text = text.strip().replace("–", "-").replace("—", "-")
+    text = re.sub(r"\b(%s)(\d)" % MONTH_RE, r"\1 \2", text, flags=re.I)
+    text = re.sub(r"(\d{1,2})\.\s*(\d{4})\b", r"\1, \2", text)
+    text = re.sub(r"\s+and\s+around\s*$", "", text, flags=re.I)
+    text = strip_leading_time_prefix(text)
     text = re.sub(r"[()]", " ", text)
     text = TIME_RE.sub(" ", text)
     text = re.sub(r"^(?:early|late|mid)?[-\s]*(?:morning|afternoon|evening|noon|midday|night)\b[,\s]*",
                   "", text, flags=re.I)
     text = re.sub(r"\s+", " ", text)
-    return text.strip(" ,.-")
+    return text.strip(" ,.-:")
 
 
 def apply_leading_relation(text: str) -> Tuple[str, str]:
@@ -88,6 +121,12 @@ def apply_leading_relation(text: str) -> Tuple[str, str]:
         ("shortly before ", "before"),
         ("immediately after ", "after"),
         ("immediately before ", "before"),
+        ("just after ", "after"),
+        ("just before ", "before"),
+        ("right after ", "after"),
+        ("right before ", "before"),
+        ("before before ", "before"),
+        ("after after ", "after"),
         ("no later than ", "before"),
         ("between ", "between"),
         ("from ", "between"),
@@ -125,7 +164,10 @@ def normalize_qualifiers(text: str) -> str:
 
 def parse_point(text: str, default_year: Optional[int] = None) -> Optional[dict]:
     """Parse a single date expression into a point."""
-    text = text.strip().strip("()").strip(" ,.")
+    text = strip_leading_time_prefix(text.strip())
+    text = re.sub(r"^(?:early|late|mid)?[-\s]*(?:morning|afternoon|evening|noon|midday|night)\b[,\s]*",
+                  "", text, flags=re.I)
+    text = text.strip().strip("()").strip(" ,.-:")
     if not text:
         return None
     low = text.lower()
@@ -142,6 +184,14 @@ def parse_point(text: str, default_year: Optional[int] = None) -> Optional[dict]
     if m:
         return point(int(m.group(2)), SEASONS[m.group(1)], None, "month", approx=True)
 
+    m = re.fullmatch(r"(late|early|mid)[-\s]+(spring|summer|autumn|fall|winter)[-\s]+(\d{4})", low)
+    if m:
+        return point(int(m.group(3)), SEASONS[m.group(2)], None, "month", approx=True)
+
+    m = re.fullmatch(r"(spring|summer|autumn|fall|winter)", low)
+    if m and default_year:
+        return point(default_year, SEASONS[m.group(1)], None, "month", approx=True)
+
     m = re.fullmatch(r"(\d{4})s", low)
     if m:
         return point(int(m.group(1)), None, None, "decade", approx=True)
@@ -153,6 +203,10 @@ def parse_point(text: str, default_year: Optional[int] = None) -> Optional[dict]
     m = re.fullmatch(r"(%s)[-\s]+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})" % MONTH_RE, low)
     if m:
         return point(int(m.group(3)), _month(m.group(1)), int(m.group(2)), "day")
+
+    m = re.fullmatch(r"(late|early|mid)[-\s]+(%s),?\s+(\d{4})" % MONTH_RE, low)
+    if m:
+        return point(int(m.group(3)), _month(m.group(2)), None, "month", approx=True)
 
     m = re.fullmatch(r"(%s),?\s+(\d{4})" % MONTH_RE, low)
     if m:

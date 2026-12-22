@@ -1,13 +1,13 @@
 {
- "generated": "2026-12-22T13:29:32Z",
+ "generated": "2026-12-22T15:11:40Z",
  "events": 7356,
  "shards": 25,
  "imagesCopied": 2423,
  "sizes": {
-  "index": 3483706,
-  "searchIndex": 2003535,
-  "indices": 365033,
-  "stats": 16754
+  "index": 3484203,
+  "searchIndex": 2002223,
+  "indices": 365040,
+  "stats": 16756
  },
  "missingImageFiles": [
   "503_mark_zaid.jpg",

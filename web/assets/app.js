@@ -3,6 +3,8 @@
   'use strict';
 
   const DATA_DIR = 'data/';
+  const DATA_VERSION = '20261222-22';
+  const dataUrl = (path) => DATA_DIR + path + '?v=' + DATA_VERSION;
   const PRECISION_CODES = ['day', 'month', 'year', 'decade'];
   const RELATION_CODES = ['exact', 'between', 'before', 'after', 'circa'];
   const PRECISION_LABELS = { day: 'Day', month: 'Month', year: 'Year', decade: 'Decade' };
@@ -317,7 +319,7 @@
   function loadSearchIndex() {
     if (state.searchIndex) return Promise.resolve(state.searchIndex);
     if (state.searchPromise) return state.searchPromise;
-    state.searchPromise = fetch(DATA_DIR + 'search-index.json')
+    state.searchPromise = fetch(dataUrl('search-index.json'))
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -1141,7 +1143,7 @@
   // ------------------------------------------------------------------
   function fetchShard(shardIdx) {
     if (state.shardCache.has(shardIdx)) return state.shardCache.get(shardIdx);
-    const path = DATA_DIR + state.data.shards[shardIdx];
+    const path = dataUrl(state.data.shards[shardIdx]);
     const promise = fetch(path)
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1328,7 +1330,7 @@
   function loadIndices() {
     if (state.indices) return Promise.resolve(state.indices);
     if (state.indicesPromise) return state.indicesPromise;
-    state.indicesPromise = fetch(DATA_DIR + 'indices.json')
+    state.indicesPromise = fetch(dataUrl('indices.json'))
       .then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -2072,8 +2074,8 @@
     attachEvents();
     try {
       const [indexRes, statsRes] = await Promise.all([
-        fetch(DATA_DIR + 'index.json'),
-        fetch(DATA_DIR + 'stats.json').catch(() => null)
+        fetch(dataUrl('index.json')),
+        fetch(dataUrl('stats.json')).catch(() => null)
       ]);
       if (!indexRes.ok) throw new Error('Could not load data/index.json (HTTP ' + indexRes.status + ')');
       const index = await indexRes.json();
