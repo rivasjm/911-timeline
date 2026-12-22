@@ -439,7 +439,8 @@ main { min-width: 0; }
   padding: 0.6rem 0.7rem;
 }
 .metric .value { font-family: var(--font-serif); font-size: 1.45rem; font-weight: 700; line-height: 1.05; display: block; }
-.metric .label { font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.metric .label { display: block; font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.metric .hint { display: block; }
 
 .chart-block { margin-bottom: 0.9rem; }
 .chart-block:last-child { margin-bottom: 0; }
@@ -451,7 +452,7 @@ main { min-width: 0; }
   padding: 0.4rem 0 0.25rem;
   scrollbar-width: thin;
 }
-.bar-chart.years { min-height: 150px; }
+.bar-chart.years { min-height: 170px; }
 .bar-chart.months { gap: 0.5rem; max-width: 720px; }
 .bar-btn {
   flex: 1 0 18px;
@@ -470,6 +471,13 @@ main { min-width: 0; }
   border-radius: 4px;
 }
 .bar-chart.months .bar-btn { flex-basis: 42px; }
+.bar-chart.years .bar-btn { flex: 1 1 14px; min-width: 14px; height: 150px; }
+.bar-chart.years .bar-label {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  line-height: 1;
+  padding-top: 2px;
+}
 .bar-btn:hover { background: var(--bg-soft); color: var(--ink); }
 .bar-btn .bar-count { font-size: 0.66rem; color: var(--muted); line-height: 1; min-height: 0.8em; }
 .bar-btn .bar-fill {
