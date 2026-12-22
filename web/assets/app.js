@@ -1905,6 +1905,12 @@
       const btn = e.target.closest('button[data-year]');
       if (btn) openYear(btn.dataset.year);
     });
+    el.yearNav.addEventListener('wheel', (e) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      if (el.yearNav.scrollWidth <= el.yearNav.clientWidth) return;
+      e.preventDefault();
+      el.yearNav.scrollLeft += e.deltaY;
+    }, { passive: false });
     el.expandAll.addEventListener('click', () => {
       state.currentGroups.forEach((g) => toggleYear(g, true));
     });

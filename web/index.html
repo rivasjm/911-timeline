@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-18">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-19">
   <script>
     (function () {
       try {
@@ -193,15 +193,15 @@
       <section id="timeline-section" class="timeline-section" aria-labelledby="timeline-title">
         <div class="timeline-sticky" id="timeline-sticky">
           <div class="timeline-toolbar">
-            <div>
-              <h2 id="timeline-title">Timeline</h2>
+            <div class="timeline-toolbar-info">
+              <h2 id="timeline-title" class="visually-hidden">Timeline</h2>
               <p id="result-count" class="result-count" role="status" aria-live="polite">Loading data…</p>
             </div>
             <div class="toolbar-actions">
-              <button type="button" class="btn btn-small" id="expand-all">Expand years</button>
-              <button type="button" class="btn btn-small" id="collapse-all">Collapse years</button>
-              <button type="button" class="btn btn-small" id="export-json">Export JSON</button>
-              <button type="button" class="btn btn-small" id="export-csv">Export CSV</button>
+              <button type="button" class="btn btn-small" id="expand-all" title="Expand all years">Expand</button>
+              <button type="button" class="btn btn-small" id="collapse-all" title="Collapse all years">Collapse</button>
+              <button type="button" class="btn btn-small" id="export-json" title="Export filtered events as JSON">Export JSON</button>
+              <button type="button" class="btn btn-small" id="export-csv" title="Export filtered events as CSV">Export CSV</button>
             </div>
           </div>
           <div id="query-highlight" class="query-note" hidden></div>
@@ -390,7 +390,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-18" defer></script>
+  <script src="assets/app.js?v=20261222-19" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->

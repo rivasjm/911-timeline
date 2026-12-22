@@ -583,20 +583,22 @@ main { min-width: 0; }
   top: var(--sticky-top);
   z-index: 40;
   background: var(--bg);
-  padding-top: 0.25rem;
-  padding-bottom: 0.4rem;
-  margin-bottom: 0.5rem;
+  padding-top: 0.2rem;
+  padding-bottom: 0.3rem;
+  margin-bottom: 0.45rem;
   border-bottom: 1px solid var(--border);
 }
 .timeline-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.2rem;
 }
-.result-count { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
+.timeline-toolbar-info { min-width: 0; }
+.toolbar-actions .btn-small { padding: 0.22rem 0.45rem; font-size: 0.75rem; }
+.result-count { margin: 0; color: var(--muted); font-size: 0.78rem; }
 .toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .query-note {
   background: var(--accent-2-soft);
@@ -608,17 +610,20 @@ main { min-width: 0; }
 }
 .year-nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.18rem;
+  flex-wrap: nowrap;
+  gap: 0.2rem;
   background: transparent;
-  padding: 0.3rem 0 0;
+  overflow-x: auto;
+  padding: 0.15rem 0 0.1rem;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 .year-nav button {
   flex: 0 0 auto;
   border: 1px solid var(--border);
   background: var(--surface);
   border-radius: 999px;
-  padding: 0.1rem 0.36rem;
+  padding: 0.08rem 0.4rem;
   font-size: 0.68rem;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
