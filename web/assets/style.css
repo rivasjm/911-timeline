@@ -324,7 +324,7 @@ body.no-scroll { overflow: hidden; }
 }
 .layout > main {
   min-width: 0;
-  padding: 1rem 1.5rem 3rem;
+  padding: 1rem 82px 3rem 1.5rem;
   width: 100%;
   max-width: 1500px;
 }
@@ -642,26 +642,67 @@ main { min-width: 0; }
   margin-bottom: 0.7rem;
 }
 .year-nav {
+  position: fixed;
+  right: 8px;
+  top: calc(var(--sticky-top) + 12px);
+  bottom: 12px;
+  z-index: 45;
+  width: 58px;
   display: flex;
-  flex-wrap: nowrap;
-  gap: 0.2rem;
-  background: transparent;
-  overflow-x: auto;
-  padding: 0.15rem 0 0.1rem;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 10px 4px 10px 9px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
+.year-nav::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  background: var(--border-strong);
+}
+.year-nav[hidden] { display: none; }
 .year-nav button {
+  position: relative;
   flex: 0 0 auto;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: 999px;
-  padding: 0.08rem 0.4rem;
-  font-size: 0.68rem;
-  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.6rem;
+  line-height: 1.1;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.year-nav button:hover { border-color: var(--accent); color: var(--accent); }
+.year-nav button::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2px solid var(--accent-2);
+  z-index: 1;
+  box-sizing: border-box;
+}
+.year-nav button:hover { color: var(--accent); }
+.year-nav button:hover::before { border-color: var(--accent); }
+.year-nav button.is-active { color: var(--accent); font-weight: 700; }
+.year-nav button.is-active::before { background: var(--accent); border-color: var(--accent); }
 
 .timeline {
   min-width: 0;
@@ -1033,6 +1074,34 @@ mark { background: var(--highlight); color: inherit; padding: 0 0.05em; border-r
   .layout { grid-template-columns: 1fr; min-height: 0; }
   .layout.filters-hidden { grid-template-columns: 1fr; }
   .layout > main { padding: 1rem 1.25rem 2.5rem; }
+  .year-nav {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.2rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.15rem 0 0.1rem;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    backdrop-filter: none;
+  }
+  .year-nav::before { display: none; }
+  .year-nav button {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    border-radius: 999px;
+    padding: 0.08rem 0.4rem;
+    font-size: 0.68rem;
+    color: var(--ink-soft);
+  }
+  .year-nav button::before { display: none; }
+  .year-nav button:hover { border-color: var(--accent); color: var(--accent); }
+  .year-nav button.is-active { background: var(--accent-soft); color: var(--accent); }
   .filters { position: static; height: auto; max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
   .filters-body { overflow: visible; }
   .layout.filters-hidden .filters-header { justify-content: flex-end; padding: 0.45rem 0.85rem; }
@@ -1047,6 +1116,7 @@ mark { background: var(--highlight); color: inherit; padding: 0 0.05em; border-r
   .layout > main { padding: 0.8rem 0.85rem 2rem; }
   .filters-header { padding: 0.85rem 0.85rem 0.45rem; }
   .filters-body { padding: 0 0.85rem 1rem; }
+  .year-nav { margin: 0; }
   .header-inner { flex-wrap: wrap; gap: 0.5rem; }
   .main-nav { order: 3; width: 100%; margin-left: 0; border-top: 1px solid var(--border); padding-top: 0.25rem; overflow-x: auto; flex-wrap: nowrap; }
   .main-nav a, .nav-btn { white-space: nowrap; padding: 0.35rem 0.5rem; }

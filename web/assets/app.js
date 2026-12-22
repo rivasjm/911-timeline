@@ -827,6 +827,21 @@
     return (topbar ? topbar.offsetHeight : 0) + (sticky ? sticky.offsetHeight : 0);
   }
 
+  function updateActiveYear() {
+    if (!el.yearNav) return;
+    const groups = state.currentGroups;
+    if (!groups.length) return;
+    const offset = getStickyChromeHeight() + 20;
+    let active = groups[0].year;
+    for (const g of groups) {
+      if (g.sectionEl.getBoundingClientRect().top <= offset) active = g.year;
+      else break;
+    }
+    el.yearNav.querySelectorAll('button[data-year]').forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.year === active);
+    });
+  }
+
   function openYear(year) {
     const group = state.currentGroups.find((g) => g.year === year);
     if (!group) return;
@@ -842,6 +857,7 @@
       const desired = parseFloat(getComputedStyle(group.sectionEl).scrollMarginTop) || 0;
       const current = group.sectionEl.getBoundingClientRect().top;
       if (Math.abs(current - desired) > 1) scrollToElement(group.sectionEl, true);
+      updateActiveYear();
       if (performance.now() < jump.until) requestAnimationFrame(pin);
       else state.yearJump = null;
     };
@@ -957,6 +973,7 @@
         sentinelObserver.observe(group.sentinelEl);
       }
     });
+    updateActiveYear();
   }
 
   // ------------------------------------------------------------------
@@ -1882,6 +1899,15 @@
       const btn = e.target.closest('button[data-year]');
       if (btn) openYear(btn.dataset.year);
     });
+    let activeYearRaf = null;
+    window.addEventListener('scroll', () => {
+      if (activeYearRaf) return;
+      activeYearRaf = requestAnimationFrame(() => {
+        activeYearRaf = null;
+        updateActiveYear();
+      });
+    }, { passive: true });
+
     el.yearNav.addEventListener('wheel', (e) => {
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       if (el.yearNav.scrollWidth <= el.yearNav.clientWidth) return;
