@@ -1630,7 +1630,7 @@
   function bindElements() {
     const ids = [
       'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'open-license', 'random-btn', 'toggle-filters',
-      'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
+      'search-input', 'search-clear', 'search-status', 'filters-count',
       'clear-filters', 'filter-from', 'filter-to',
       'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
       'entity-explore-link', 'active-filters',
@@ -1744,7 +1744,6 @@
     const setFiltersHidden = (hidden, persist) => {
       if (!layoutEl || !el.toggleFilters) return;
       layoutEl.classList.toggle('filters-hidden', hidden);
-      el.toggleFilters.classList.toggle('is-hidden', hidden);
       el.toggleFilters.textContent = hidden ? '›' : '‹';
       const label = hidden ? 'Show filters' : 'Hide filters';
       el.toggleFilters.setAttribute('aria-label', label);

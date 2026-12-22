@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-25">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-26">
   <script>
     (function () {
       try {
@@ -121,16 +121,14 @@
     </div>
   </div>
 
-  <button type="button" class="filters-toggle" id="toggle-filters" aria-controls="filters-panel" aria-expanded="true" aria-label="Hide filters" title="Hide filters">‹</button>
-
   <div class="layout">
     <aside class="filters" id="filters-panel" aria-label="Timeline filters">
-      <details class="filters-details" id="filters-details" open>
-        <summary>
-          <span>Filters</span>
-          <span class="filters-count" id="filters-count" aria-hidden="true"></span>
-        </summary>
-        <div class="filters-body">
+      <div class="filters-header">
+        <span class="filters-title">Filters</span>
+        <span class="filters-count" id="filters-count" aria-hidden="true"></span>
+        <button type="button" class="filters-toggle" id="toggle-filters" aria-controls="filters-panel" aria-expanded="true" aria-label="Hide filters" title="Hide filters">‹</button>
+      </div>
+      <div class="filters-body">
           <div id="active-filters" class="active-filters" aria-label="Active filters"></div>
           <div class="filters-head">
             <span class="muted small">Combine any filters</span>
@@ -173,8 +171,7 @@
               </div>
             </fieldset>
           </form>
-        </div>
-      </details>
+      </div>
     </aside>
 
     <main id="main">
@@ -380,7 +377,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-25" defer></script>
+  <script src="assets/app.js?v=20261222-26" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->
