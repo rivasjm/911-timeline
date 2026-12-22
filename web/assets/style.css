@@ -130,7 +130,7 @@ body.no-scroll { overflow: hidden; }
   max-width: none;
   margin: 0;
   padding-left: 2rem;
-  padding-right: 88px;
+  padding-right: 2rem;
 }
 
 .muted { color: var(--muted); }
