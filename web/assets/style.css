@@ -660,6 +660,9 @@ main { min-width: 0; }
   margin-bottom: 0.7rem;
 }
 .year-nav {
+  --rail-pad-left: 10px;
+  --dot-size: 8px;
+  --dot-margin-left: 2px;
   position: fixed;
   right: 8px;
   top: calc(var(--sticky-top) + 12px);
@@ -673,7 +676,7 @@ main { min-width: 0; }
   gap: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 4px 10px 10px;
+  padding: 10px 4px 10px var(--rail-pad-left);
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(6px);
   border: 1px solid var(--border);
@@ -684,7 +687,7 @@ main { min-width: 0; }
 .year-nav::before {
   content: "";
   position: absolute;
-  left: 14px;
+  left: calc(var(--rail-pad-left) + var(--dot-margin-left) + var(--dot-size) / 2 - 1px);
   top: 18px;
   bottom: 18px;
   width: 2px;
@@ -708,9 +711,9 @@ main { min-width: 0; }
 .year-nav button::before {
   content: "";
   flex: 0 0 auto;
-  width: 8px;
-  height: 8px;
-  margin-left: 2px;
+  width: var(--dot-size);
+  height: var(--dot-size);
+  margin-left: var(--dot-margin-left);
   border-radius: 50%;
   background: var(--bg);
   border: 2px solid var(--accent-2);
