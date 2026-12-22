@@ -1744,8 +1744,11 @@
     const setFiltersHidden = (hidden, persist) => {
       if (!layoutEl || !el.toggleFilters) return;
       layoutEl.classList.toggle('filters-hidden', hidden);
-      el.toggleFilters.textContent = hidden ? 'Show filters' : 'Hide filters';
-      el.toggleFilters.title = hidden ? 'Show filter panel' : 'Hide filter panel';
+      el.toggleFilters.classList.toggle('is-hidden', hidden);
+      el.toggleFilters.textContent = hidden ? '›' : '‹';
+      const label = hidden ? 'Show filters' : 'Hide filters';
+      el.toggleFilters.setAttribute('aria-label', label);
+      el.toggleFilters.title = label;
       el.toggleFilters.setAttribute('aria-expanded', hidden ? 'false' : 'true');
       if (persist) {
         try { localStorage.setItem('911-filters-hidden', hidden ? '1' : '0'); } catch (e) {}
