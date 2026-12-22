@@ -1,116 +1,113 @@
-# 911 Timeline — visualización web
+# 911 Timeline — web visualization
 
-Visualización estática, en inglés, de la cronología del 11-S y sus antecedentes
-de History Commons (7.356 eventos). Sin backend, sin CDN obligatorio, sin
-trackers y con rutas relativas para publicarse en
+Static, English-language visualization of the 9/11 chronology and its
+antecedents from History Commons (7,356 events). No backend, no mandatory CDN,
+no trackers, and relative paths so it can be published at
 <https://rivasjm.github.io/911-timeline/>.
 
-## Qué incluye
+## What it includes
 
-- **Timeline cronológica** agrupada por año, mes y día, con carga incremental
-  (bloques de 24/60 eventos por año mediante `IntersectionObserver`), navegación
-  rápida por año, expandir/contraer años y agrupación legible del pico de
-  septiembre de 2001.
-- **Buscador full-text en cliente** sobre títulos y cuerpos (inglés original),
-  con índice invertido precomputado, prefijos, sin sensibilidad a acentos ni
-  mayúsculas, *debounce*, resaltado de coincidencias y atajo de teclado `/`.
-- **Filtros combinables**: rango de fechas, precisión (`day/month/year/decade`),
-  relación (`exact/between/before/after/circa`), timeline, categoría, entidad,
-  fuente (dominio original), solo con imagen y solo con hora. Todo el estado se
-  refleja en la URL para compartir vistas (`?q=…&from=…&to=…&precision=…`).
-- **Detalle de evento** en diálogo accesible: título, fecha normalizada en
-  inglés, `date_text` original, badges de precisión/relación/confianza,
-  indicador de fecha inferida, cuerpo completo con resaltado, imagen + caption
-  (o marcador si falta el archivo), tags clicables, referencias enlazadas,
-  anterior/siguiente dentro del conjunto filtrado y enlace permanente
-  (`?event=id…`).
-- **Estadísticas** actualizadas con la vista filtrada: totales, histograma por
-  año y por mes clicables como filtro, distribución de precisión y relación,
-  top de entidades, categorías, timelines y dominios de fuentes.
-- **Explorador de entidades**: buscador de las 5.706 entidades, eventos de cada
-  entidad, categorías principales y entidades relacionadas por eventos
-  compartidos (co-ocurrencia), con acceso directo a filtrar la cronología.
-- **Extras**: evento aleatorio de la vista actual, exportación de resultados
-  filtrados a JSON y CSV, botón de modo claro/oscuro persistido en
-  `localStorage`, página/diálogo «Acerca de y metodología» con enlace al
-  repositorio.
-- **Accesibilidad**: HTML semántico, foco visible, enlace de salto, diálogos
-  nativos con cierre por `Esc`, textos alternativos, `aria-live` para contadores,
-  `prefers-reduced-motion` y contraste alto en ambos temas.
+- **Chronological timeline** grouped by year, month and day, with incremental
+  loading (chunks of 24/60 events per year via `IntersectionObserver`), quick
+  year navigation, expand/collapse years and readable grouping of the September
+  2001 peak.
+- **Client-side full-text search** over titles and bodies (original English),
+  with a precomputed inverted index, prefix matching, case- and
+  accent-insensitive matching, debounce, match highlighting and the `/` keyboard
+  shortcut.
+- **Combinable filters**: date range, precision (`day/month/year/decade`),
+  timeline, category, entity, source (original domain), with-image-only and
+  with-time-only. The full state is reflected in the URL for sharing views
+  (`?q=…&from=…&to=…&precision=…`).
+- **Event detail** in an accessible dialog: title, normalized English date,
+  original `date_text`, precision/relation/confidence badges, inferred-date
+  marker, full body with highlighting, image + caption (or placeholder if the
+  file is missing), clickable tags, linked references, previous/next within the
+  filtered set and permalink (`?event=id…`).
+- **Statistics** updated for the filtered view: totals, clickable year and month
+  histograms that act as filters, precision and relation distributions, top
+  entities, categories, timelines and source domains.
+- **Entity explorer**: search across the 5,706 entities, events for each entity,
+  top categories and entities related by shared events (co-occurrence), with
+  direct access to filter the timeline.
+- **Extras**: random event from the current view, export filtered results to
+  JSON and CSV, light/dark mode button persisted in `localStorage`, “About and
+  methodology” dialog with a link to the repository.
+- **Accessibility**: semantic HTML, visible focus, skip link, native dialogs
+  closable with `Esc`, alternative text, `aria-live` counters,
+  `prefers-reduced-motion` and high contrast in both themes.
 
-## Estructura
+## Structure
 
 ```
 web/
-├── index.html              # interfaz (inglés)
+├── index.html              # interface (English)
 ├── assets/
-│   ├── app.js              # lógica cliente (vanilla JS, sin build)
-│   ├── style.css           # estilos claros/oscuros, responsive
+│   ├── app.js              # client logic (vanilla JS, no build step)
+│   ├── style.css           # light/dark styles, responsive
 │   └── favicon.svg
-├── .nojekyll               # Pages sirve los ficheros tal cual
-├── data/                   # generado por data/build_web_data.py
-│   ├── index.json          # índice ligero (3,3 MB; ~1,1 MB gzip)
-│   ├── shards/0..24.json   # cuerpos, referencias e imágenes bajo demanda
-│   ├── search-index.json   # índice invertido (términos + postings varint+base64)
-│   ├── indices.json        # entidad/categoría/timeline/dominio -> eventos
-│   ├── stats.json          # agregados del conjunto completo
-│   ├── manifest.json       # resumen del build
-│   └── img/                # copia de data/img (ignorada en git, se genera en el build)
+├── .nojekyll               # Pages serves the files as-is
+├── data/                   # generated by data/build_web_data.py
+│   ├── index.json          # compact index (3.3 MB; ~1.1 MB gzip)
+│   ├── shards/0..24.json   # bodies, references and images on demand
+│   ├── search-index.json   # inverted index (terms + varint+base64 postings)
+│   ├── indices.json        # entity/category/timeline/domain -> events
+│   ├── stats.json          # aggregates for the full dataset
+│   ├── manifest.json       # build summary
+│   └── img/                # copy of data/img (gitignored, generated at build time)
 └── README.md
 ```
 
-`web/data/` (excepto `img/`) se versiona para poder previsualizar la web
-directamente; `web/data/img/` está en `.gitignore` y se copia en cada build
-(local y GitHub Actions) para no duplicar los ~63 MB de imágenes en git.
+`web/data/` (except `img/`) is committed so the site can be previewed directly;
+`web/data/img/` is in `.gitignore` and copied on every build (local and GitHub
+Actions) to avoid duplicating the ~63 MB of images in git.
 
-## Pipeline de datos
+## Data pipeline
 
-Script: `data/build_web_data.py` (Python 3.9+, **solo biblioteca estándar**).
-Lee `data/timeline_data.json` y `data/event_dates.json` sin modificarlos y
-escribe en `web/data/`:
+Script: `data/build_web_data.py` (Python 3.9+, **standard library only**).
+Reads `data/timeline_data.json` and `data/event_dates.json` without modifying
+them and writes to `web/data/`:
 
-1. **`index.json`**: por evento, array compacto con
-   `[id, título, inicio, fin, precisión, relación, hora, date_text, confianza,
-   inferida, extracto, imagen, imagen_disponible, entidades[], categorías[],
-   timelines[], dominios[], shard]`.
-   Las fechas se normalizan al periodo declarado por su precisión (día, mes,
-   año o década) para que los filtros y el histograma sean coherentes.
-   Diccionarios de entidades/categorías/timelines/dominios y rutas de shards.
-2. **`shards/*.json`**: bloques cronológicos de 300 eventos con cuerpo completo,
-   referencias e imagen (src, alt, caption, disponible), para carga bajo demanda
-   al abrir un detalle.
-3. **`search-index.json`**: índice invertido de títulos + cuerpos, términos
-   ordenados y postings con delta-varint + base64; soporta prefijos y AND.
-4. **`indices.json`**: índices inversos entidad/categoría/timeline/dominio →
-   índices de eventos (explorador y relacionados).
-5. **`stats.json`**: totales, precisión, relación, años, meses (solo eventos con
-   precisión de día/mes), top entidades/categorías/timelines y dominios
-   originales de las fuentes (se desenvuelven las URLs de Internet Archive,
-   incluidas las anidadas).
-6. **`manifest.json`**: resumen y lista de imágenes referenciadas sin archivo
-   (11 en la fuente original).
-7. **`img/`**: copia de las imágenes existentes referenciadas. Las imágenes
-   originales ya tienen tamaño web (mediana ~25 KB, máx. ~190 KB), así que se
-   copian tal cual; la web usa `loading="lazy"` y las muestra bajo demanda.
-   Si un archivo falta (11 casos), se muestra un marcador «Imagen no
-   disponible» tanto en tarjeta como en detalle, y `onerror` cubre cualquier
-   fallo inesperado.
+1. **`index.json`**: per event, a compact array with
+   `[id, title, start, end, precision, relation, time, date_text, confidence,
+   inferred, excerpt, image, image_available, entities[], categories[],
+   timelines[], domains[], shard]`.
+   Dates are normalized to the period declared by their precision (day, month,
+   year or decade) so filters and the histogram are consistent.
+   Dictionaries of entities/categories/timelines/domains and shard paths.
+2. **`shards/*.json`**: chronological blocks of 300 events with full body,
+   references and image (src, alt, caption, available), loaded on demand when a
+   detail view is opened.
+3. **`search-index.json`**: inverted index of titles + bodies, sorted terms and
+   delta-varint + base64 postings; supports prefixes and AND.
+4. **`indices.json`**: reverse entity/category/timeline/domain → event indices
+   (explorer and related items).
+5. **`stats.json`**: totals, precision, relation, years, months (only events with
+   day/month precision), top entities/categories/timelines and original source
+   domains (Internet Archive URLs are unwrapped, including nested ones).
+6. **`manifest.json`**: summary and list of referenced images with no file
+   (11 in the original source).
+7. **`img/`**: copy of the existing referenced images. The original images are
+   already web-sized (median ~25 KB, max ~190 KB), so they are copied as-is; the
+   site uses `loading="lazy"` and shows them on demand. If a file is missing
+   (11 cases), an “Image unavailable” placeholder is shown in both the card and
+   the detail view, and `onerror` covers any unexpected failure.
 
-Regenerar desde cero:
+Regenerate from scratch:
 
 ```bash
 python3 data/build_web_data.py
-# opciones: --no-images (solo JSON), --out OTRA_CARPETA
+# options: --no-images (JSON only), --out OTHER_FOLDER
 ```
 
-Ejecutar en local:
+Run locally:
 
 ```bash
 python3 -m http.server 8000 --directory web
 # http://localhost:8000/
 ```
 
-Probar bajo subruta tipo GitHub Pages:
+Test under a GitHub Pages-style subpath:
 
 ```bash
 mkdir -p /tmp/site && ln -sfn "$PWD/web" /tmp/site/911-timeline
@@ -118,64 +115,63 @@ python3 -m http.server 8000 --directory /tmp/site
 # http://localhost:8000/911-timeline/
 ```
 
-## Detalles de implementación
+## Implementation details
 
-- **Fechas**: `date_start`/`date_end` se almacenan normalizados al periodo
-  (`YYYY-MM-DD`); el rango de fechas filtra por fecha de inicio normalizada.
-  Los eventos con precisión de año/década se agrupan en «Durante el año» y no se
-  asignan arbitrariamente a enero; el histograma mensual solo cuenta eventos con
-  precisión de día o mes (se indica en la interfaz).
-- **Búsqueda**: la consulta se trocea en tokens alfanuméricos (≥2 letras o
-  dígitos), plegando acentos; cada token casa por prefijo con el vocabulario y
-  se interseca (AND) con los demás. El índice se carga perezosamente al enfocar
-  o usar el buscador (o al abrir una URL con `q=`). El orden de resultados en la
-  cronología es cronológico; el resaltado se aplica en títulos, extractos y
-  cuerpo del detalle.
-- **URL**: parámetros `q`, `from`, `to`, `precision`, `timeline`,
-  `category`, `entity`, `domain`, `image`, `time`, `event`. Se usa
-  `history.replaceState` para filtros/búsqueda y `pushState` al abrir detalle;
-  `popstate` restaura la vista.
-- **Rendimiento**: el índice inicial son 3,3 MB sin comprimir / ~1,1 MB gzip;
-  las tarjetas se renderizan por lotes y los shards se cargan solo al abrir un
-  evento; las imágenes tienen `loading="lazy"` y `decoding="async"`. La vista
-  sin filtros renderiza ~730 tarjetas iniciales y amplía cada año al hacer
-  scroll.
-- **Exportación**: JSON y CSV (UTF-8 con BOM) con los metadatos y extracto de los
-  eventos filtrados (no incluyen los cuerpos completos para mantener el archivo
-  ligero); incluye filtros activos en el JSON.
+- **Dates**: `date_start`/`date_end` are stored normalized to the period
+  (`YYYY-MM-DD`); the date range filters by normalized start date. Events with
+  year/decade precision are grouped under “During the year” and are not
+  arbitrarily assigned to January; the monthly histogram only counts events with
+  day or month precision (this is stated in the interface).
+- **Search**: the query is split into alphanumeric tokens (≥2 letters or digits),
+  folding accents; each token matches the vocabulary by prefix and is intersected
+  (AND) with the others. The index is loaded lazily when focusing or using the
+  search box (or when opening a URL with `q=`). Results in the timeline are in
+  chronological order; highlighting is applied to titles, excerpts and detail
+  bodies.
+- **URL**: parameters `q`, `from`, `to`, `precision`, `timeline`,
+  `category`, `entity`, `domain`, `image`, `time`, `event`.
+  `history.replaceState` is used for filters/search and `pushState` when opening
+  a detail view; `popstate` restores the view.
+- **Performance**: the initial index is 3.3 MB uncompressed / ~1.1 MB gzip; cards
+  are rendered in batches and shards are loaded only when an event is opened;
+  images use `loading="lazy"` and `decoding="async"`. The unfiltered view renders
+  ~730 initial cards and expands each year on scroll.
+- **Export**: JSON and CSV (UTF-8 with BOM) with metadata and excerpt of the
+  filtered events (full bodies are not included to keep the file small); the
+  JSON includes active filters.
 
-## Despliegue en GitHub Pages
+## GitHub Pages deployment
 
-El workflow `.github/workflows/pages.yml`:
+The `.github/workflows/pages.yml` workflow:
 
-1. Hace checkout de `main`.
-2. Configura Python 3.12 (sin dependencias externas).
-3. Ejecuta `python data/build_web_data.py` (genera JSON + copia imágenes).
-4. Valida integridad de índice, shards, búsqueda, índices e imágenes copiadas.
-5. Sube `web/` como artefacto de Pages y despliega con `actions/deploy-pages`.
+1. Checks out `main`.
+2. Sets up Python 3.12 (no external dependencies).
+3. Runs `python data/build_web_data.py` (generates JSON + copies images).
+4. Validates index, shards, search, indices and copied images integrity.
+5. Uploads `web/` as the Pages artifact and deploys with `actions/deploy-pages`.
 
-**Activación manual (si no está ya activo)**: en GitHub, ir a
-**Settings → Pages → Build and deployment → Source: GitHub Actions** y lanzar
-el workflow `Deploy web to GitHub Pages` (o hacer push a `main`). URL esperada:
+**Manual activation (if not already active)**: on GitHub, go to
+**Settings → Pages → Build and deployment → Source: GitHub Actions** and run the
+`Deploy web to GitHub Pages` workflow (or push to `main`). Expected URL:
 <https://rivasjm.github.io/911-timeline/>.
 
-## Verificación realizada
+## Verification performed
 
-- Pipeline ejecutado desde cero; comprobado que los 7.356 eventos tienen fecha,
-  los 25 shards cubren exactamente los mismos ids y el índice de búsqueda tiene
-  los 7.356 documentos.
-- Servido localmente bajo la subruta `/911-timeline/` con `http.server` y
-  probado con Chromium headless (Playwright): carga sin errores de consola ni
-  peticiones 404; búsqueda (`pentagon`), resaltado, detalle, anterior/siguiente,
-  fallback de imagen ausente, filtros por año/mes/precisión/hora, URL
-  compartible, atajo `/`, explorador de entidades, diálogo «Acerca de», modo
-  oscuro y viewport móvil sin desbordamiento horizontal.
-- 11 imágenes referenciadas no existen en `data/img/`; se verificó el marcador
-  de fallback en detalle y el filtro «solo con imagen» excluye las ausentes.
+- Pipeline run from scratch; verified that all 7,356 events have a date, the 25
+  shards cover exactly the same ids and the search index has all 7,356 documents.
+- Served locally under the `/911-timeline/` subpath with `http.server` and tested
+  with headless Chromium (Playwright): loads with no console errors or 404
+  requests; search (`pentagon`), highlighting, detail view, previous/next,
+  missing-image fallback, filters by year/month/precision/time, shareable URL,
+  `/` shortcut, entity explorer, “About” dialog, dark mode and mobile viewport
+  without horizontal overflow.
+- 11 referenced images do not exist in `data/img/`; the fallback placeholder was
+  verified in the detail view and the “with image only” filter excludes missing
+  images.
 
-## Limitaciones y créditos
+## Limitations and credits
 
-Contenido original en inglés de History Commons, recuperado vía Internet
-Archive; proyecto divulgativo sin ánimo de lucro. La normalización de fechas es
-heurística y puede fallar en expresiones ambiguas. Código y datos:
+Original English content from History Commons, recovered via the Internet
+Archive; non-profit educational project. Date normalization is heuristic and may
+fail on ambiguous expressions. Code and data:
 <https://github.com/rivasjm/911-timeline>.
