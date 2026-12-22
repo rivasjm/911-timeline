@@ -854,8 +854,8 @@
 
   function getStickyChromeHeight() {
     const topbar = $('topbar');
-    const yearNav = $('year-nav');
-    return (topbar ? topbar.offsetHeight : 0) + (yearNav && !yearNav.hidden ? yearNav.offsetHeight : 0);
+    const sticky = $('timeline-sticky');
+    return (topbar ? topbar.offsetHeight : 0) + (sticky ? sticky.offsetHeight : 0);
   }
 
   function openYear(year) {
@@ -2069,19 +2069,19 @@
 
     // Keep sticky offsets accurate
     const topbar = $('topbar');
-    const yearNavEl = $('year-nav');
+    const timelineSticky = $('timeline-sticky');
     if (topbar) {
       const update = () => {
         document.documentElement.style.setProperty('--sticky-top', topbar.offsetHeight + 'px');
-        if (yearNavEl) {
-          document.documentElement.style.setProperty('--year-nav-h', yearNavEl.offsetHeight + 'px');
+        if (timelineSticky) {
+          document.documentElement.style.setProperty('--timeline-sticky-h', timelineSticky.offsetHeight + 'px');
         }
       };
       update();
       if (window.ResizeObserver) {
         const ro = new ResizeObserver(update);
         ro.observe(topbar);
-        if (yearNavEl) ro.observe(yearNavEl);
+        if (timelineSticky) ro.observe(timelineSticky);
       }
       window.addEventListener('resize', update);
     }

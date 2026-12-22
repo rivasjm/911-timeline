@@ -578,13 +578,23 @@ main { min-width: 0; }
 
 /* Timeline */
 .timeline-section { min-width: 0; }
+.timeline-sticky {
+  position: sticky;
+  top: var(--sticky-top);
+  z-index: 40;
+  background: var(--bg);
+  padding-top: 0.25rem;
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
 .timeline-toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.45rem;
 }
 .result-count { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
 .toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -597,16 +607,11 @@ main { min-width: 0; }
   margin-bottom: 0.7rem;
 }
 .year-nav {
-  position: sticky;
-  top: var(--sticky-top);
-  z-index: 40;
   display: flex;
   flex-wrap: wrap;
   gap: 0.18rem;
-  background: var(--bg);
-  padding: 0.3rem 0 0.35rem;
-  margin-bottom: 0.7rem;
-  border-bottom: 1px solid var(--border);
+  background: transparent;
+  padding: 0.3rem 0 0;
 }
 .year-nav button {
   flex: 0 0 auto;
@@ -629,7 +634,7 @@ main { min-width: 0; }
 .year-section {
   border-top: 2px solid var(--border-strong);
   margin-bottom: 0.6rem;
-  scroll-margin-top: calc(var(--sticky-top) + var(--year-nav-h, 46px) + 12px);
+  scroll-margin-top: calc(var(--sticky-top) + var(--timeline-sticky-h, 110px) + 12px);
 }
 .year-header {
   display: flex;

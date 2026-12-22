@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-17">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-18">
   <script>
     (function () {
       try {
@@ -191,20 +191,22 @@
       <h1 class="visually-hidden">9/11 Timeline and its antecedents</h1>
 
       <section id="timeline-section" class="timeline-section" aria-labelledby="timeline-title">
-        <div class="timeline-toolbar">
-          <div>
-            <h2 id="timeline-title">Timeline</h2>
-            <p id="result-count" class="result-count" role="status" aria-live="polite">Loading data…</p>
+        <div class="timeline-sticky" id="timeline-sticky">
+          <div class="timeline-toolbar">
+            <div>
+              <h2 id="timeline-title">Timeline</h2>
+              <p id="result-count" class="result-count" role="status" aria-live="polite">Loading data…</p>
+            </div>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-small" id="expand-all">Expand years</button>
+              <button type="button" class="btn btn-small" id="collapse-all">Collapse years</button>
+              <button type="button" class="btn btn-small" id="export-json">Export JSON</button>
+              <button type="button" class="btn btn-small" id="export-csv">Export CSV</button>
+            </div>
           </div>
-          <div class="toolbar-actions">
-            <button type="button" class="btn btn-small" id="expand-all">Expand years</button>
-            <button type="button" class="btn btn-small" id="collapse-all">Collapse years</button>
-            <button type="button" class="btn btn-small" id="export-json">Export JSON</button>
-            <button type="button" class="btn btn-small" id="export-csv">Export CSV</button>
-          </div>
+          <div id="query-highlight" class="query-note" hidden></div>
+          <nav id="year-nav" class="year-nav" aria-label="Jump to a year"></nav>
         </div>
-        <div id="query-highlight" class="query-note" hidden></div>
-        <nav id="year-nav" class="year-nav" aria-label="Jump to a year"></nav>
         <div id="timeline" class="timeline"></div>
         <div id="empty-state" class="empty-state" hidden>
           <h3>No results</h3>
@@ -388,7 +390,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-17" defer></script>
+  <script src="assets/app.js?v=20261222-18" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->
