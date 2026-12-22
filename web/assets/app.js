@@ -906,7 +906,7 @@
       headerBtn.setAttribute('aria-controls', 'year-content-' + year);
       const pct = Math.max(2, Math.round((count / maxCount) * 100));
       headerBtn.innerHTML =
-        '<span class="year-chevron" aria-hidden="true">▾</span>' +
+        '<span class="year-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>' +
         `<span class="year-label">${escapeHtml(year)}</span>` +
         `<span class="year-count">${fmtNumber(count)} event${count === 1 ? '' : 's'}</span>` +
         `<span class="year-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
@@ -1623,7 +1623,6 @@
   // ------------------------------------------------------------------
   function updateThemeButton() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    el.themeIcon.textContent = dark ? '☀' : '☾';
     el.themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
     el.themeToggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
   }
@@ -1761,7 +1760,6 @@
     const setFiltersHidden = (hidden, persist) => {
       if (!layoutEl || !el.toggleFilters) return;
       layoutEl.classList.toggle('filters-hidden', hidden);
-      el.toggleFilters.textContent = hidden ? '›' : '‹';
       const label = hidden ? 'Show filters' : 'Hide filters';
       el.toggleFilters.setAttribute('aria-label', label);
       el.toggleFilters.title = label;

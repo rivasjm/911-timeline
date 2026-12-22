@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-28">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-29">
   <script>
     (function () {
       try {
@@ -101,7 +101,10 @@
         <div class="header-actions">
           <button type="button" class="btn btn-ghost btn-small" id="random-btn" title="Open a random event from the current view">Random</button>
           <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark mode" title="Light / dark mode">
-            <span id="theme-icon" aria-hidden="true">☾</span>
+            <span id="theme-icon" class="theme-icon" aria-hidden="true">
+              <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+              <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></svg>
+            </span>
           </button>
           <a class="icon-btn" href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub" title="View source on GitHub">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
@@ -112,7 +115,7 @@
     <div class="search-bar">
       <div class="wrap search-wrap">
         <label for="search-input" class="visually-hidden">Search event titles and bodies</label>
-        <span class="search-icon" aria-hidden="true">⌕</span>
+        <span class="search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
         <input type="search" id="search-input" placeholder="Search 7,356 events (title and text)…" autocomplete="off" spellcheck="false" enterkeyhint="search">
         <kbd class="search-kbd" aria-hidden="true">/</kbd>
         <button type="button" id="search-clear" class="clear-btn" hidden aria-label="Clear search">×</button>
@@ -126,7 +129,7 @@
       <div class="filters-header">
         <span class="filters-title">Filters</span>
         <span class="filters-count" id="filters-count" aria-hidden="true"></span>
-        <button type="button" class="filters-toggle" id="toggle-filters" aria-controls="filters-panel" aria-expanded="true" aria-label="Hide filters" title="Hide filters">‹</button>
+        <button type="button" class="filters-toggle" id="toggle-filters" aria-controls="filters-panel" aria-expanded="true" aria-label="Hide filters" title="Hide filters"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
       </div>
       <div class="filters-body">
           <div id="active-filters" class="active-filters" aria-label="Active filters"></div>
@@ -185,10 +188,12 @@
               <p id="result-count" class="result-count" role="status" aria-live="polite">Loading data…</p>
             </div>
             <div class="toolbar-actions">
-              <button type="button" class="btn btn-small" id="expand-all" title="Expand all years">Expand</button>
-              <button type="button" class="btn btn-small" id="collapse-all" title="Collapse all years">Collapse</button>
-              <button type="button" class="btn btn-small" id="export-json" title="Export filtered events as JSON">Export JSON</button>
-              <button type="button" class="btn btn-small" id="export-csv" title="Export filtered events as CSV">Export CSV</button>
+              <div class="btn-group" role="group" aria-label="Year sections">
+                <button type="button" class="btn btn-small" id="expand-all" title="Expand all years">Expand</button>
+                <button type="button" class="btn btn-small" id="collapse-all" title="Collapse all years">Collapse</button>
+              </div>
+              <button type="button" class="btn btn-small btn-quiet" id="export-json" title="Export filtered events as JSON">Export JSON</button>
+              <button type="button" class="btn btn-small btn-quiet" id="export-csv" title="Export filtered events as CSV">Export CSV</button>
             </div>
           </div>
           <div id="query-highlight" class="query-note" hidden></div>
@@ -377,7 +382,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-28" defer></script>
+  <script src="assets/app.js?v=20261222-29" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->
