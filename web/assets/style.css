@@ -715,6 +715,7 @@ main { min-width: 0; }
   margin-bottom: 0.6rem;
   scroll-margin-top: calc(var(--sticky-top) + var(--timeline-sticky-h, 110px) + 12px);
 }
+.year-section:first-child { border-top: 0; }
 .year-header {
   display: flex;
   align-items: center;
