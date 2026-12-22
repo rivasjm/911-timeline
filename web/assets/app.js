@@ -1,4 +1,4 @@
-/* 911 Timeline — static JavaScript application (no dependencies) */
+/* 9/11 Timeline — static JavaScript application (no dependencies) */
 (function () {
   'use strict';
 

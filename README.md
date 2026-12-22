@@ -1,4 +1,4 @@
-# 911 Timeline
+# 9/11 Timeline
 
 Rescue and new visualization of the 9/11 chronology data from
 [History Commons](http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline),

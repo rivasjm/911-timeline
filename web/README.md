@@ -1,4 +1,4 @@
-# 911 Timeline — web visualization
+# 9/11 Timeline — web visualization
 
 Static, English-language visualization of the 9/11 chronology and its
 antecedents from History Commons (7,356 events). No backend, no mandatory CDN,
