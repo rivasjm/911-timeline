@@ -8,7 +8,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#8b1e1e">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/style.css?v=20261222-5">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-6">
   <script>
     (function () {
       try {
@@ -156,7 +156,7 @@
 
       <footer class="site-footer">
         <p>Public-interest project based on the <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> timeline (recovered via the Internet Archive). Original texts are in English; the interface and normalized dates are generated automatically.</p>
-        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">Code and data on GitHub</a> · <button type="button" class="btn-link inline" data-open-about>Methodology</button> · No cookies or trackers.</p>
+        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">Code and data on GitHub</a> · <button type="button" class="btn-link inline" data-open-about>Methodology</button> · No cookies; cookieless aggregate analytics via Cloudflare Web Analytics.</p>
       </footer>
     </main>
   </div>
@@ -290,7 +290,7 @@
         <pre><code>python3 data/build_web_data.py</code></pre>
         <p>The script writes <code>web/data/</code> (compact index, shards with bodies and references, search index, statistics and entity/category/timeline indices) and copies existing images into the deployment artifact. The GitHub Actions workflow runs the pipeline and publishes <code>web/</code> to GitHub Pages.</p>
         <h3>Privacy and accessibility</h3>
-        <p>No cookies, analytics or external trackers. Light/dark mode is stored only in <code>localStorage</code>. The interface supports keyboard navigation, visible focus, alternative text, <code>prefers-reduced-motion</code> and high contrast.</p>
+        <p>No cookies or external trackers. Aggregate, cookieless visit analytics are provided by Cloudflare Web Analytics. Light/dark mode is stored only in <code>localStorage</code>. The interface supports keyboard navigation, visible focus, alternative text, <code>prefers-reduced-motion</code> and high contrast.</p>
         <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">GitHub repository: rivasjm/911-timeline</a></p>
       </div>
     </div>
@@ -305,6 +305,9 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-5" defer></script>
+  <script src="assets/app.js?v=20261222-6" defer></script>
+  <!-- Cloudflare Web Analytics -->
+  <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
+  <!-- End Cloudflare Web Analytics -->
 </body>
 </html>

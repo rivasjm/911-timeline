@@ -54,7 +54,8 @@ python3 -m http.server 8000 --directory web
 To test the GitHub Pages subpath (`/911-timeline/`), serve a folder containing a
 symlink `911-timeline -> web/` and open `http://localhost:8000/911-timeline/`.
 
-The site is 100% static (no backend, no CDN, no trackers), in English, with an
+The site is 100% static (no backend, no mandatory CDN, no cookies; cookieless
+aggregate analytics via Cloudflare Web Analytics), in English, with an
 interactive timeline, client-side full-text search, combinable filters reflected
 in the URL, detail view with previous/next navigation, statistics, an entity
 explorer, JSON/CSV export, light/dark mode and accessibility support. More

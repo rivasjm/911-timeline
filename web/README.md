@@ -2,7 +2,8 @@
 
 Static, English-language visualization of the 9/11 chronology and its
 antecedents from History Commons (7,356 events). No backend, no mandatory CDN,
-no trackers, and relative paths so it can be published at
+no cookies (cookieless aggregate analytics via Cloudflare Web Analytics), and
+relative paths so it can be published at
 <https://rivasjm.github.io/911-timeline/>.
 
 ## What it includes
