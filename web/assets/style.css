@@ -613,7 +613,11 @@ main { min-width: 0; }
 }
 .year-nav button:hover { border-color: var(--accent); color: var(--accent); }
 
-.timeline { min-width: 0; }
+.timeline {
+  min-width: 0;
+  /* Extra room below the last year so year-nav jumps can align any section to the top. */
+  padding-bottom: max(4rem, calc(100vh - 530px));
+}
 #stats-panel, #timeline-section { scroll-margin-top: calc(var(--sticky-top) + 12px); }
 .year-section {
   border-top: 2px solid var(--border-strong);
