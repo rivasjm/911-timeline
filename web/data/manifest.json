@@ -1,0 +1,25 @@
+{
+ "generated": "2026-12-22T09:56:06Z",
+ "events": 7356,
+ "shards": 25,
+ "imagesCopied": 2423,
+ "sizes": {
+  "index": 3483706,
+  "searchIndex": 2003535,
+  "indices": 365033,
+  "stats": 16754
+ },
+ "missingImageFiles": [
+  "503_mark_zaid.jpg",
+  "AAL_SOC_2050081722-15682.jpg",
+  "ARINC_Communications_Center_2050081722-44309.jpg",
+  "Amy_Sweeney_2050081722-9205.jpg",
+  "Craig_Marquis_2050081722-44303.jpg",
+  "James_Sayer_2050081722-44316.jpg",
+  "Martin_Arestegui_2050081722-44365.jpg",
+  "Michael_Woodward_2050081722-9060.jpg",
+  "Nelson_DeMille_2050081722-44299.jpg",
+  "Vanessa_Minter_2050081722-44301.jpg",
+  "david edger_2050081722-21789.jpg"
+ ]
+}

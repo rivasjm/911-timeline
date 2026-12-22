@@ -1,0 +1,77 @@
+name: Deploy web to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build browser data and copy images into the web artifact
+        run: python data/build_web_data.py
+
+      - name: Validate generated data
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          out = 'web/data'
+          index = json.load(open(os.path.join(out, 'index.json'), encoding='utf-8'))
+          stats = json.load(open(os.path.join(out, 'stats.json'), encoding='utf-8'))
+          search = json.load(open(os.path.join(out, 'search-index.json'), encoding='utf-8'))
+          indices = json.load(open(os.path.join(out, 'indices.json'), encoding='utf-8'))
+          meta = json.load(open(os.path.join(out, 'manifest.json'), encoding='utf-8'))
+          assert index['count'] == len(index['events']) == 7356, index['count']
+          assert search['docs'] == index['count']
+          assert len(indices['entities']) == len(index['entities'])
+          assert len(indices['categories']) == len(index['categories'])
+          assert len(indices['timelines']) == len(index['timelines'])
+          seen = set()
+          for shard in index['shards']:
+              data = json.load(open(os.path.join(out, shard), encoding='utf-8'))
+              seen.update(data.keys())
+          ids = {e[0] for e in index['events']}
+          assert seen == ids, 'shards do not cover all events'
+          images = index['events']
+          missing = [e[0] for e in images if e[12] and not os.path.isfile(os.path.join(out, 'img', e[11]))]
+          assert not missing, f'missing copied images: {missing[:5]}'
+          print(f"OK: {index['count']} events, {len(index['shards'])} shards, "
+                f"{len(search['terms'])} search terms, {meta.get('imagesCopied', 0)} images copied")
+          PY
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

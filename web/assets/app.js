@@ -1,0 +1,2161 @@
+/* 911 Timeline — aplicación estática en JavaScript (sin dependencias) */
+(function () {
+  'use strict';
+
+  const DATA_DIR = 'data/';
+  const PRECISION_CODES = ['day', 'month', 'year', 'decade'];
+  const RELATION_CODES = ['exact', 'between', 'before', 'after', 'circa'];
+  const PRECISION_LABELS = { day: 'Día', month: 'Mes', year: 'Año', decade: 'Década' };
+  const RELATION_LABELS = {
+    exact: 'Exacta',
+    between: 'Entre fechas',
+    before: 'Antes de',
+    after: 'Después de',
+    circa: 'Aproximada'
+  };
+  const MONTHS_ES = [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+  ];
+  const MONTHS_SHORT = [
+    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
+    'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+  ];
+  const CHUNK_FIRST = 24;
+  const CHUNK_MORE = 60;
+  const NUMBER_FMT = new Intl.NumberFormat('es-ES');
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const state = {
+    data: null,
+    events: [],
+    eventById: new Map(),
+    stats: null,
+    filters: {
+      from: '',
+      to: '',
+      precision: new Set(),
+      relation: new Set(),
+      timeline: '',
+      category: '',
+      entity: '',
+      domain: '',
+      image: false,
+      time: false
+    },
+    query: '',
+    searchIndex: null,
+    searchPromise: null,
+    searchSet: null,
+    searchForQuery: null,
+    searchStatus: '',
+    searchLoading: false,
+    searchError: false,
+    activeSearchTokens: [],
+    filtered: [],
+    detailId: null,
+    dialogCleanupToken: 0,
+    indices: null,
+    indicesPromise: null,
+    entityStats: null,
+    entitySelectedId: null,
+    entityShowCount: 30,
+    entityListCache: null,
+    shardCache: new Map(),
+    allYears: [],
+    currentGroups: [],
+    entityNameToId: new Map(),
+    entityNameLowerToId: new Map(),
+    normalizedEntityNames: null
+  };
+
+  // DOM refs
+  const $ = (id) => document.getElementById(id);
+  const el = {};
+  let sentinelObserver = null;
+  let entityObserver = null;
+  const sentinelGroups = new WeakMap();
+  let toastTimer = null;
+  let entityFilterTimer = null;
+  let searchTimer = null;
+  let entitySearchTimer = null;
+  let urlLock = false;
+
+  // ------------------------------------------------------------------
+  // Utilities
+  // ------------------------------------------------------------------
+  function escapeHtml(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  const escapeAttr = escapeHtml;
+
+  function normalizeFold(text) {
+    return String(text || '')
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+  }
+
+  function tokenize(text) {
+    const folded = normalizeFold(text);
+    const matches = folded.match(/[a-z0-9]+/g) || [];
+    return matches.filter((t) => t.length >= 2 || /^[0-9]$/.test(t));
+  }
+
+  function queryTokens(query) {
+    return tokenize(query);
+  }
+
+  function highlightHTML(text, tokens) {
+    const raw = String(text == null ? '' : text);
+    if (!tokens || !tokens.length) return escapeHtml(raw);
+    const foldedTokens = tokens.map(normalizeFold);
+    let out = '';
+    let last = 0;
+    const re = /[A-Za-z0-9À-ÖØ-öø-ÿĀ-ſ\u0100-\u024f]+/g;
+    let m;
+    while ((m = re.exec(raw)) !== null) {
+      const wordFold = normalizeFold(m[0]);
+      const hit = foldedTokens.some((t) => wordFold.startsWith(t));
+      if (hit) {
+        out += escapeHtml(raw.slice(last, m.index));
+        out += '<mark>' + escapeHtml(m[0]) + '</mark>';
+        last = m.index + m[0].length;
+      }
+    }
+    out += escapeHtml(raw.slice(last));
+    return out;
+  }
+
+  function fmtNumber(n) {
+    return NUMBER_FMT.format(n);
+  }
+
+  function imgUrl(file) {
+    return DATA_DIR + 'img/' + encodeURIComponent(file);
+  }
+
+  function parseIsoParts(iso) {
+    const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?/.exec(iso || '');
+    if (!m) return null;
+    return { y: Number(m[1]), m: m[2] ? Number(m[2]) : null, d: m[3] ? Number(m[3]) : null };
+  }
+
+  function pointLabel(iso, pIdx, short) {
+    const parts = parseIsoParts(iso);
+    if (!parts) return iso || '';
+    if (pIdx === 3) return 'años ' + Math.floor(parts.y / 10) * 10;
+    if (pIdx === 2 || !parts.m) return String(parts.y);
+    const month = short ? MONTHS_SHORT[parts.m - 1] : MONTHS_ES[parts.m - 1];
+    if (pIdx === 0 && parts.d) {
+      return short ? `${parts.d} ${month} ${parts.y}` : `${parts.d} de ${month} de ${parts.y}`;
+    }
+    return short ? `${month} ${parts.y}` : `${month} de ${parts.y}`;
+  }
+
+  function formatNormalizedDate(ev, opts) {
+    const options = opts || {};
+    const short = options.short !== false;
+    const withTime = options.withTime === true;
+    const p = ev.p;
+    const rel = ev.r;
+    const start = pointLabel(ev.start, p, short);
+    const end = pointLabel(ev.end, p, short);
+    let text;
+    if (rel === 1 && end !== start) {
+      text = `entre ${start} y ${end}`;
+    } else if (rel === 2) {
+      text = `antes de ${start}`;
+    } else if (rel === 3) {
+      text = `después de ${start}`;
+    } else if (rel === 4) {
+      text = `hacia ${start}`;
+    } else if (end !== start) {
+      text = `${start} – ${end}`;
+    } else {
+      text = start;
+    }
+    if (withTime && ev.time) {
+      text += ', ' + ev.time.slice(0, 5);
+    }
+    return text;
+  }
+
+  function dayHeaderLabel(iso) {
+    const parts = parseIsoParts(iso);
+    if (!parts || !parts.m || !parts.d) return '';
+    const dt = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
+    try {
+      const fmt = new Intl.DateTimeFormat('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC'
+      });
+      const s = fmt.format(dt);
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    } catch (e) {
+      return `${parts.d} de ${MONTHS_ES[parts.m - 1]}`;
+    }
+  }
+
+  function monthKeyInfo(ev) {
+    const parts = parseIsoParts(ev.start);
+    const year = parts ? parts.y : 0;
+    if (ev.p <= 1 && parts && parts.m) {
+      return {
+        key: `${year}-${String(parts.m).padStart(2, '0')}`,
+        label: `${MONTHS_ES[parts.m - 1]} de ${year}`
+      };
+    }
+    return {
+      key: `${year}-00`,
+      label: ev.p === 3 ? `Aproximación por década (${year})` : `Durante el año ${year}`
+    };
+  }
+
+  function toast(message) {
+    if (!el.toast) return;
+    el.toast.textContent = message;
+    el.toast.classList.add('is-visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove('is-visible'), 2600);
+  }
+
+  function scrollToElement(target) {
+    if (!target) return;
+    target.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+  }
+
+  function daysInMonth(year, month) {
+    return new Date(Date.UTC(year, month, 0)).getUTCDate();
+  }
+
+  // ------------------------------------------------------------------
+  // URL state
+  // ------------------------------------------------------------------
+  function paramsFromState(includeEvent) {
+    const p = new URLSearchParams();
+    const f = state.filters;
+    if (state.query.trim()) p.set('q', state.query.trim());
+    if (f.from) p.set('from', f.from);
+    if (f.to) p.set('to', f.to);
+    if (f.precision.size) p.set('precision', Array.from(f.precision).join(','));
+    if (f.relation.size) p.set('relation', Array.from(f.relation).join(','));
+    if (f.timeline) p.set('timeline', f.timeline);
+    if (f.category) p.set('category', f.category);
+    if (f.entity) p.set('entity', f.entity);
+    if (f.domain) p.set('domain', f.domain);
+    if (f.image) p.set('image', '1');
+    if (f.time) p.set('time', '1');
+    if (includeEvent !== false && state.detailId) p.set('event', state.detailId);
+    return p;
+  }
+
+  function eventHref(id) {
+    const p = paramsFromState(false);
+    p.set('event', id);
+    return '?' + p.toString();
+  }
+
+  function syncUrl(push) {
+    if (urlLock) return;
+    const p = paramsFromState(true);
+    const qs = p.toString();
+    const url = qs ? '?' + qs : location.pathname;
+    try {
+      if (push) history.pushState({}, '', url);
+      else history.replaceState({}, '', url);
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  function applyParamsToState(params) {
+    const f = state.filters;
+    state.query = params.get('q') || '';
+    f.from = params.get('from') || '';
+    f.to = params.get('to') || '';
+    f.precision = new Set(
+      (params.get('precision') || '')
+        .split(',')
+        .filter((x) => PRECISION_CODES.includes(x))
+    );
+    f.relation = new Set(
+      (params.get('relation') || '')
+        .split(',')
+        .filter((x) => RELATION_CODES.includes(x))
+    );
+    f.timeline = params.get('timeline') || '';
+    f.category = params.get('category') || '';
+    f.entity = params.get('entity') || '';
+    f.domain = params.get('domain') || '';
+    f.image = params.get('image') === '1';
+    f.time = params.get('time') === '1';
+    return params.get('event') || null;
+  }
+
+  // ------------------------------------------------------------------
+  // Search index
+  // ------------------------------------------------------------------
+  function decodePostings(b64) {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const out = [];
+    let i = 0;
+    let prev = 0;
+    while (i < bytes.length) {
+      let shift = 0;
+      let val = 0;
+      let b;
+      do {
+        b = bytes[i++];
+        val |= (b & 0x7f) << shift;
+        shift += 7;
+      } while (b & 0x80);
+      prev += val;
+      out.push(prev);
+    }
+    return out;
+  }
+
+  function loadSearchIndex() {
+    if (state.searchIndex) return Promise.resolve(state.searchIndex);
+    if (state.searchPromise) return state.searchPromise;
+    state.searchPromise = fetch(DATA_DIR + 'search-index.json')
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then((data) => {
+        state.searchIndex = {
+          terms: data.terms,
+          postings: data.postings,
+          cache: new Map()
+        };
+        return state.searchIndex;
+      })
+      .catch((err) => {
+        state.searchPromise = null;
+        throw err;
+      });
+    return state.searchPromise;
+  }
+
+  function lowerBound(arr, value) {
+    let lo = 0;
+    let hi = arr.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] < value) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+
+  function termPostings(termIndex) {
+    const cache = state.searchIndex.cache;
+    let arr = cache.get(termIndex);
+    if (!arr) {
+      arr = decodePostings(state.searchIndex.postings[termIndex]);
+      cache.set(termIndex, arr);
+    }
+    return arr;
+  }
+
+  function buildSearchSet(tokens) {
+    const terms = state.searchIndex.terms;
+    let result = null;
+    for (const qt of tokens) {
+      let ti = lowerBound(terms, qt);
+      const candidate = new Set();
+      let matched = 0;
+      while (ti < terms.length && terms[ti].startsWith(qt)) {
+        const arr = termPostings(ti);
+        for (let j = 0; j < arr.length; j++) candidate.add(arr[j]);
+        matched++;
+        ti++;
+        if (matched > 2500) break;
+      }
+      if (!result) {
+        result = candidate;
+      } else {
+        const next = new Set();
+        const smaller = result.size <= candidate.size ? result : candidate;
+        const larger = result.size <= candidate.size ? candidate : result;
+        for (const x of smaller) if (larger.has(x)) next.add(x);
+        result = next;
+      }
+      if (result.size === 0) break;
+    }
+    return result || new Set();
+  }
+
+  async function performSearch(rawQuery, options) {
+    const q = String(rawQuery || '').trim();
+    const tokens = queryTokens(q);
+    state.searchStatus = '';
+    state.searchError = false;
+    if (!q) {
+      state.searchSet = null;
+      state.searchForQuery = null;
+      state.activeSearchTokens = [];
+      state.searchLoading = false;
+      return;
+    }
+    if (!tokens.length) {
+      state.searchSet = null;
+      state.searchForQuery = null;
+      state.activeSearchTokens = [];
+      state.searchStatus = 'Escribe al menos 2 letras (o un número) para buscar.';
+      state.searchLoading = false;
+      return;
+    }
+    state.searchLoading = true;
+    setSearchStatus('Cargando índice de búsqueda…');
+    try {
+      await loadSearchIndex();
+    } catch (err) {
+      state.searchLoading = false;
+      state.searchError = true;
+      state.searchStatus = 'No se pudo cargar el índice de búsqueda.';
+      setSearchStatus(state.searchStatus);
+      if (!options || !options.skipApply) applyFilters();
+      return;
+    }
+    if (state.query.trim() !== q) return; // query changed while loading
+    const set = buildSearchSet(tokens);
+    state.searchSet = set;
+    state.searchForQuery = q;
+    state.activeSearchTokens = tokens;
+    state.searchLoading = false;
+    state.searchStatus = `${fmtNumber(set.size)} resultado${set.size === 1 ? '' : 's'} para «${q}»`;
+    setSearchStatus(state.searchStatus);
+    if (!options || !options.skipApply) applyFilters();
+  }
+
+  function setSearchStatus(text) {
+    if (el.searchStatus) el.searchStatus.textContent = text || '';
+  }
+
+  function updateQueryNote() {
+    const tokens = state.activeSearchTokens;
+    const q = state.query.trim();
+    if (!q) {
+      el.queryHighlight.hidden = true;
+      el.queryHighlight.innerHTML = '';
+      return;
+    }
+    if (state.searchLoading) {
+      el.queryHighlight.hidden = false;
+      el.queryHighlight.textContent = 'Cargando índice de búsqueda…';
+      return;
+    }
+    if (state.searchError) {
+      el.queryHighlight.hidden = false;
+      el.queryHighlight.textContent = 'No se pudo cargar el índice de búsqueda.';
+      return;
+    }
+    if (state.searchForQuery !== q) {
+      el.queryHighlight.hidden = true;
+      return;
+    }
+    el.queryHighlight.hidden = false;
+    const tok = tokens.length ? ` (${tokens.map((t) => escapeHtml(t)).join(', ')})` : '';
+    el.queryHighlight.innerHTML =
+      `Búsqueda de texto completo: <strong>«${escapeHtml(q)}»</strong>${tok}. ` +
+      'Se resaltan las coincidencias en títulos y extractos; abre un evento para ver el cuerpo completo. ' +
+      '<button type="button" class="btn-link" id="query-clear">Limpiar búsqueda</button>';
+    const btn = $('query-clear');
+    if (btn) btn.addEventListener('click', clearSearch);
+  }
+
+  // ------------------------------------------------------------------
+  // Data mapping / entity helpers
+  // ------------------------------------------------------------------
+  function mapEvent(row, idx) {
+    return {
+      idx,
+      id: row[0],
+      title: row[1],
+      start: row[2],
+      end: row[3],
+      p: row[4],
+      r: row[5],
+      time: row[6],
+      dateText: row[7],
+      confidence: row[8],
+      inferred: row[9] === 1,
+      excerpt: row[10],
+      img: row[11],
+      imgOk: row[12] === 1,
+      entities: row[13],
+      categories: row[14],
+      timelines: row[15],
+      domains: row[16],
+      shard: row[17]
+    };
+  }
+
+  function canonicalEntityName(raw) {
+    const name = String(raw || '').trim();
+    if (!name) return '';
+    return state.entityNameLowerToId.has(name.toLowerCase()) ? name : name;
+  }
+
+  function resolveEntityIds(raw) {
+    const q = String(raw || '').trim();
+    if (!q) return null;
+    const exact = state.entityNameLowerToId.get(q.toLowerCase());
+    if (exact != null) return [exact];
+    const folded = normalizeFold(q);
+    const ids = [];
+    if (!state.normalizedEntityNames) {
+      state.normalizedEntityNames = state.data.entities.map((name) => normalizeFold(name));
+    }
+    const names = state.normalizedEntityNames;
+    for (let i = 0; i < names.length; i++) {
+      if (names[i].includes(folded)) ids.push(i);
+      if (ids.length > 400) break;
+    }
+    return ids;
+  }
+
+  // ------------------------------------------------------------------
+  // Filters & rendering
+  // ------------------------------------------------------------------
+  function effectiveSearchSet() {
+    const q = state.query.trim();
+    if (!q) return null;
+    if (state.searchForQuery === q && state.searchSet) return state.searchSet;
+    return null;
+  }
+
+  function applyFilters(options) {
+    const opts = options || {};
+    const f = state.filters;
+    const from = f.from || '';
+    const to = f.to || '';
+    const pSet = f.precision;
+    const rSet = f.relation;
+    const timelineId = f.timeline ? state.data.timelines.indexOf(f.timeline) : -1;
+    const categoryId = f.category ? state.data.categories.indexOf(f.category) : -1;
+    const domainId = f.domain ? state.data.domains.indexOf(f.domain) : -1;
+    let entityIds = null;
+    if (f.entity) {
+      entityIds = resolveEntityIds(f.entity);
+      if (entityIds && entityIds.length === 0) {
+        // no matching entity
+      }
+    }
+    const entityIdSet = entityIds ? new Set(entityIds) : null;
+    const searchSet = effectiveSearchSet();
+
+    const filtered = [];
+    for (let i = 0; i < state.events.length; i++) {
+      const ev = state.events[i];
+      if (from && ev.start < from) continue;
+      if (to && ev.start > to) continue;
+      if (pSet.size && !pSet.has(PRECISION_CODES[ev.p])) continue;
+      if (rSet.size && !rSet.has(RELATION_CODES[ev.r])) continue;
+      if (timelineId >= 0 && !ev.timelines.includes(timelineId)) continue;
+      if (categoryId >= 0 && !ev.categories.includes(categoryId)) continue;
+      if (domainId >= 0 && !ev.domains.includes(domainId)) continue;
+      if (f.entity) {
+        if (!entityIdSet || !entityIds.length) continue;
+        let hit = false;
+        for (let j = 0; j < ev.entities.length; j++) {
+          if (entityIdSet.has(ev.entities[j])) { hit = true; break; }
+        }
+        if (!hit) continue;
+      }
+      if (f.image && !ev.imgOk) continue;
+      if (f.time && !ev.time) continue;
+      if (searchSet && !searchSet.has(ev.idx)) continue;
+      filtered.push(ev);
+    }
+
+    state.filtered = filtered;
+    updateSearchMeta();
+    syncControls();
+    renderActiveFilters();
+    updateResultCount();
+    renderTimeline(filtered);
+    renderStats(filtered);
+    if (!opts.skipUrl) syncUrl(false);
+  }
+
+  function updateSearchMeta() {
+    updateQueryNote();
+    const hasQuery = !!state.query.trim();
+    if (el.searchClear) el.searchClear.hidden = !el.searchInput.value;
+    if (hasQuery) {
+      if (state.searchLoading) setSearchStatus('Cargando índice de búsqueda…');
+      else if (state.searchError) setSearchStatus(state.searchError ? 'No se pudo cargar el índice' : '');
+      else if (state.searchForQuery === state.query.trim() && state.searchSet) {
+        const n = state.searchSet.size;
+        setSearchStatus(`${fmtNumber(n)} resultado${n === 1 ? '' : 's'} para «${state.query.trim()}»`);
+      } else if (state.searchStatus) setSearchStatus(state.searchStatus);
+    } else {
+      setSearchStatus('');
+    }
+  }
+
+  function updateResultCount() {
+    const n = state.filtered.length;
+    const total = state.events.length;
+    const f = state.filters;
+    const active = countActiveFilters();
+    let text = `Mostrando ${fmtNumber(n)} de ${fmtNumber(total)} eventos`;
+    if (active) text += ` · ${active} filtro${active === 1 ? '' : 's'} activo${active === 1 ? '' : 's'}`;
+    if (state.searchForQuery === state.query.trim() && state.query.trim() && state.searchSet) {
+      text += ` · búsqueda «${state.query.trim()}»`;
+    } else if (state.searchLoading) {
+      text += ' · cargando búsqueda…';
+    }
+    el.resultCount.textContent = text;
+    const noResults = n === 0 && !state.searchLoading;
+    el.emptyState.hidden = !noResults;
+    el.timeline.hidden = noResults;
+    if (el.yearNav) el.yearNav.hidden = noResults;
+  }
+
+  function countActiveFilters() {
+    const f = state.filters;
+    let n = 0;
+    if (f.from || f.to) n++;
+    if (f.precision.size) n++;
+    if (f.relation.size) n++;
+    if (f.timeline) n++;
+    if (f.category) n++;
+    if (f.entity) n++;
+    if (f.domain) n++;
+    if (f.image) n++;
+    if (f.time) n++;
+    return n;
+  }
+
+  function syncControls() {
+    const f = state.filters;
+    if (el.filterFrom.value !== f.from) el.filterFrom.value = f.from;
+    if (el.filterTo.value !== f.to) el.filterTo.value = f.to;
+    el.filterTimeline.value = f.timeline || '';
+    el.filterCategory.value = f.category || '';
+    if (el.filterEntity.value !== f.entity) el.filterEntity.value = f.entity;
+    el.filterImage.checked = !!f.image;
+    el.filterTime.checked = !!f.time;
+    if (el.searchInput.value !== state.query) el.searchInput.value = state.query;
+    el.searchClear.hidden = !el.searchInput.value;
+    const pBoxes = el.precisionFilters.querySelectorAll('input[type="checkbox"]');
+    pBoxes.forEach((cb) => { cb.checked = f.precision.has(cb.value); });
+    const rBoxes = el.relationFilters.querySelectorAll('input[type="checkbox"]');
+    rBoxes.forEach((cb) => { cb.checked = f.relation.has(cb.value); });
+    if (el.filtersCount) {
+      const n = countActiveFilters();
+      el.filtersCount.textContent = n ? `${n} activo${n === 1 ? '' : 's'}` : '';
+    }
+  }
+
+  function renderActiveFilters() {
+    const f = state.filters;
+    const chips = [];
+    const add = (label, removeAction) => {
+      chips.push(
+        `<span class="chip"><span>${escapeHtml(label)}</span>` +
+        `<button type="button" data-remove-filter="${escapeAttr(removeAction)}" aria-label="Quitar filtro: ${escapeAttr(label)}">×</button></span>`
+      );
+    };
+    if (f.from || f.to) {
+      const label = f.from && f.to
+        ? `${f.from} → ${f.to}`
+        : f.from ? `Desde ${f.from}` : `Hasta ${f.to}`;
+      add(label, 'dates');
+    }
+    if (f.precision.size) add('Precisión: ' + Array.from(f.precision).map((x) => PRECISION_LABELS[x]).join(', '), 'precision');
+    if (f.relation.size) add('Relación: ' + Array.from(f.relation).map((x) => RELATION_LABELS[x]).join(', '), 'relation');
+    if (f.timeline) add('Timeline: ' + f.timeline, 'timeline');
+    if (f.category) add('Categoría: ' + f.category, 'category');
+    if (f.entity) add('Entidad: ' + f.entity, 'entity');
+    if (f.domain) add('Fuente: ' + f.domain, 'domain');
+    if (f.image) add('Solo con imagen', 'image');
+    if (f.time) add('Solo con hora', 'time');
+    el.activeFilters.innerHTML = chips.join('');
+  }
+
+  function removeFilter(which) {
+    const f = state.filters;
+    if (which === 'dates') { f.from = ''; f.to = ''; }
+    else if (which === 'precision') f.precision.clear();
+    else if (which === 'relation') f.relation.clear();
+    else if (which === 'timeline') f.timeline = '';
+    else if (which === 'category') f.category = '';
+    else if (which === 'entity') f.entity = '';
+    else if (which === 'domain') f.domain = '';
+    else if (which === 'image') f.image = false;
+    else if (which === 'time') f.time = false;
+    applyFilters();
+  }
+
+  function clearSearch() {
+    state.query = '';
+    state.searchSet = null;
+    state.searchForQuery = null;
+    state.activeSearchTokens = [];
+    state.searchStatus = '';
+    state.searchLoading = false;
+    state.searchError = false;
+    el.searchInput.value = '';
+    el.searchClear.hidden = true;
+    clearTimeout(searchTimer);
+    applyFilters();
+  }
+
+  function clearAllFilters() {
+    const f = state.filters;
+    f.from = '';
+    f.to = '';
+    f.precision.clear();
+    f.relation.clear();
+    f.timeline = '';
+    f.category = '';
+    f.entity = '';
+    f.domain = '';
+    f.image = false;
+    f.time = false;
+    clearTimeout(entityFilterTimer);
+    clearSearch();
+  }
+
+  // ------------------------------------------------------------------
+  // Timeline rendering
+  // ------------------------------------------------------------------
+  function buildYearGroups(filtered) {
+    const map = new Map();
+    for (const ev of filtered) {
+      const year = ev.start.slice(0, 4);
+      if (!map.has(year)) map.set(year, []);
+      map.get(year).push(ev);
+    }
+    const maxCount = filtered.reduce((best, ev) => {
+      const count = map.get(ev.start.slice(0, 4)).length;
+      return Math.max(best, count);
+    }, 0);
+    return { map, maxCount: Math.max(1, maxCount) };
+  }
+
+  function buildCard(ev) {
+    const tokens = state.activeSearchTokens;
+    const href = eventHref(ev.id);
+    const dateText = formatNormalizedDate(ev, { short: true, withTime: false });
+    const pCode = PRECISION_CODES[ev.p];
+    const rCode = RELATION_CODES[ev.r];
+    const badges = [];
+    if (ev.p !== 0) badges.push(`<span class="badge badge-precision">${PRECISION_LABELS[pCode]}</span>`);
+    if (ev.r !== 0) badges.push(`<span class="badge">${RELATION_LABELS[rCode]}</span>`);
+    if (ev.inferred) badges.push('<span class="badge badge-warn" title="Fecha inferida a partir de eventos vecinos">Fecha inferida</span>');
+    if (ev.time) badges.push(`<span class="badge badge-time" title="Hora en el título original">${escapeHtml(ev.time.slice(0, 5))}</span>`);
+
+    let thumb = '';
+    if (ev.img) {
+      if (ev.imgOk) {
+        thumb = `<a class="event-thumb" href="${escapeAttr(href)}" aria-label="Abrir evento" tabindex="-1">` +
+          `<img src="${imgUrl(ev.img)}" alt="" loading="lazy" decoding="async" data-fallback>` +
+          '</a>';
+      } else {
+        thumb = `<a class="event-thumb is-broken" href="${escapeAttr(href)}" aria-label="Abrir evento; imagen no disponible" tabindex="-1">` +
+          '<span class="thumb-missing">Imagen no disponible</span></a>';
+      }
+    }
+    const kicker = ev.categories.length
+      ? state.data.categories[ev.categories[0]]
+      : '';
+    const hasThumb = !!ev.img;
+    const card = document.createElement('article');
+    card.className = 'event-card' + (hasThumb ? ' has-thumb' : '');
+    card.dataset.id = ev.id;
+    card.innerHTML =
+      thumb +
+      '<div class="event-main">' +
+        '<div class="event-meta">' +
+          `<span class="event-date">${escapeHtml(dateText)}</span>` +
+          badges.join('') +
+        '</div>' +
+        `<h4 class="event-card-title"><a class="event-link" href="${escapeAttr(href)}">${highlightHTML(ev.title, tokens)}</a></h4>` +
+        `<p class="event-excerpt">${highlightHTML(ev.excerpt, tokens)}</p>` +
+        (kicker ? `<div class="event-kicker">${escapeHtml(kicker)}</div>` : '') +
+      '</div>';
+    return card;
+  }
+
+  function ensureGroupChunk(group, limit) {
+    if (group.next >= group.events.length) {
+      updateGroupSentinel(group);
+      return;
+    }
+    const end = Math.min(group.events.length, group.next + limit);
+    const frag = document.createDocumentFragment();
+    for (let i = group.next; i < end; i++) {
+      const ev = group.events[i];
+      const mInfo = monthKeyInfo(ev);
+      if (mInfo.key !== group.lastMonth) {
+        const mh = document.createElement('div');
+        mh.className = 'month-header';
+        mh.textContent = mInfo.label;
+        frag.appendChild(mh);
+        group.lastMonth = mInfo.key;
+        group.lastDay = null;
+      }
+      if (ev.p === 0) {
+        const dayKey = ev.start.slice(0, 10);
+        if (dayKey !== group.lastDay) {
+          const dh = document.createElement('div');
+          dh.className = 'day-header';
+          dh.textContent = dayHeaderLabel(ev.start);
+          frag.appendChild(dh);
+          group.lastDay = dayKey;
+        }
+      }
+      frag.appendChild(buildCard(ev));
+    }
+    group.next = end;
+    group.contentEl.appendChild(frag);
+    updateGroupSentinel(group);
+  }
+
+  function updateGroupSentinel(group) {
+    const remaining = group.events.length - group.next;
+    if (!group.loadBtn) return;
+    if (remaining <= 0) {
+      group.loadBtn.hidden = true;
+      group.sentinelEl.hidden = true;
+      group.loadBtn.removeAttribute('data-remaining');
+      if (sentinelObserver) sentinelObserver.unobserve(group.sentinelEl);
+    } else {
+      group.loadBtn.hidden = false;
+      group.sentinelEl.hidden = false;
+      group.loadBtn.dataset.remaining = String(remaining);
+      group.loadBtn.textContent = `Cargar más eventos (quedan ${fmtNumber(remaining)})`;
+      if (sentinelObserver && group.open) sentinelObserver.observe(group.sentinelEl);
+    }
+  }
+
+  function toggleYear(group, forceOpen) {
+    const open = typeof forceOpen === 'boolean' ? forceOpen : !group.open;
+    group.open = open;
+    group.sectionEl.dataset.open = open ? 'true' : 'false';
+    group.headerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (open) {
+      if (group.next === 0) ensureGroupChunk(group, CHUNK_FIRST);
+      updateGroupSentinel(group);
+    } else if (sentinelObserver) {
+      sentinelObserver.unobserve(group.sentinelEl);
+    }
+  }
+
+  function openYear(year) {
+    const group = state.currentGroups.find((g) => g.year === year);
+    if (!group) return;
+    if (!group.open) toggleYear(group, true);
+    scrollToElement(group.sectionEl);
+  }
+
+  function renderTimeline(filtered) {
+    el.timeline.innerHTML = '';
+    if (sentinelObserver) sentinelObserver.disconnect();
+    state.currentGroups = [];
+    const { map, maxCount } = buildYearGroups(filtered);
+    const years = Array.from(map.keys()).sort();
+
+    el.yearNav.innerHTML = '';
+    if (!years.length) {
+      el.yearNav.hidden = true;
+      return;
+    }
+    el.yearNav.hidden = false;
+    const navFrag = document.createDocumentFragment();
+    years.forEach((year) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.year = year;
+      btn.textContent = year;
+      btn.title = `Ir al año ${year} (${fmtNumber(map.get(year).length)} eventos)`;
+      navFrag.appendChild(btn);
+    });
+    el.yearNav.appendChild(navFrag);
+
+    const frag = document.createDocumentFragment();
+    years.forEach((year) => {
+      const events = map.get(year);
+      const count = events.length;
+      const section = document.createElement('section');
+      section.className = 'year-section';
+      section.dataset.year = year;
+      section.dataset.open = 'true';
+      section.id = 'year-' + year;
+
+      const headerBtn = document.createElement('button');
+      headerBtn.type = 'button';
+      headerBtn.className = 'year-header';
+      headerBtn.setAttribute('aria-expanded', 'true');
+      headerBtn.setAttribute('aria-controls', 'year-content-' + year);
+      const pct = Math.max(2, Math.round((count / maxCount) * 100));
+      headerBtn.innerHTML =
+        '<span class="year-chevron" aria-hidden="true">▾</span>' +
+        `<span class="year-label">${escapeHtml(year)}</span>` +
+        `<span class="year-count">${fmtNumber(count)} evento${count === 1 ? '' : 's'}</span>` +
+        `<span class="year-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'year-content';
+      contentEl.id = 'year-content-' + year;
+
+      const sentinelEl = document.createElement('div');
+      sentinelEl.className = 'year-sentinel';
+      const loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'load-more';
+      loadBtn.hidden = true;
+      sentinelEl.appendChild(loadBtn);
+
+      section.appendChild(headerBtn);
+      section.appendChild(contentEl);
+      section.appendChild(sentinelEl);
+
+      const group = {
+        year,
+        events,
+        next: 0,
+        open: true,
+        lastMonth: null,
+        lastDay: null,
+        sectionEl: section,
+        headerBtn,
+        contentEl,
+        sentinelEl,
+        loadBtn
+      };
+      headerBtn.addEventListener('click', () => toggleYear(group));
+      loadBtn.addEventListener('click', () => ensureGroupChunk(group, CHUNK_MORE));
+      sentinelGroups.set(sentinelEl, group);
+      state.currentGroups.push(group);
+      ensureGroupChunk(group, CHUNK_FIRST);
+      frag.appendChild(section);
+    });
+    el.timeline.appendChild(frag);
+
+    if (!sentinelObserver) {
+      sentinelObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const group = sentinelGroups.get(entry.target);
+            if (group && group.open && group.next < group.events.length) {
+              ensureGroupChunk(group, CHUNK_MORE);
+            }
+          }
+        },
+        { rootMargin: '700px 0px' }
+      );
+    }
+    state.currentGroups.forEach((group) => {
+      if (group.open && group.next < group.events.length) {
+        sentinelObserver.observe(group.sentinelEl);
+      }
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // Stats
+  // ------------------------------------------------------------------
+  function renderStats(filtered) {
+    const f = state.filters;
+    const n = filtered.length;
+
+    // Metrics
+    const withImage = filtered.reduce((acc, ev) => acc + (ev.imgOk ? 1 : 0), 0);
+    const withTime = filtered.reduce((acc, ev) => acc + (ev.time ? 1 : 0), 0);
+    const inferred = filtered.reduce((acc, ev) => acc + (ev.inferred ? 1 : 0), 0);
+    const yearSet = new Set(filtered.map((ev) => ev.start.slice(0, 4)));
+    el.metricRow.innerHTML = [
+      ['Eventos', fmtNumber(n), `de ${fmtNumber(state.events.length)} · ${fmtNumber(yearSet.size)} años`],
+      ['Con imagen', fmtNumber(withImage), 'imagen disponible'],
+      ['Con hora', fmtNumber(withTime), 'hora en el título'],
+      ['Fechas inferidas', fmtNumber(inferred), 'sin fecha explícita']
+    ].map(([label, value, sub]) =>
+      `<div class="metric"><span class="value">${value}</span><span class="label">${label}</span>` +
+      `<span class="hint">${sub}</span></div>`
+    ).join('');
+
+    // Year histogram
+    const yearCounts = new Map();
+    for (const ev of filtered) {
+      const y = ev.start.slice(0, 4);
+      yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
+    }
+    const maxYear = Math.max(1, ...Array.from(yearCounts.values()));
+    const activeYear = f.from && f.to && f.from.slice(0, 4) === f.to.slice(0, 4) &&
+      f.from === `${f.from.slice(0, 4)}-01-01` && f.to === `${f.to.slice(0, 4)}-12-31`
+      ? f.from.slice(0, 4) : null;
+    el.yearChart.innerHTML = state.allYears.map((year) => {
+      const count = yearCounts.get(year) || 0;
+      const h = count ? Math.max(2, Math.round(Math.sqrt(count / maxYear) * 100)) : 2;
+      const active = activeYear === year;
+      return `<button type="button" class="bar-btn${active ? ' is-active' : ''}" data-stat-action="year" data-value="${year}" ` +
+        `aria-pressed="${active}" aria-label="${year}: ${fmtNumber(count)} eventos. Filtrar por año" title="${year}: ${fmtNumber(count)} eventos">` +
+        `<span class="bar-count">${count ? fmtNumber(count) : ''}</span>` +
+        `<span class="bar-fill${count ? '' : ' is-zero'}" style="height:${h}px"></span>` +
+        `<span class="bar-label">${year}</span></button>`;
+    }).join('');
+
+    // Month histogram
+    let focusYear = null;
+    if (f.from && f.to && f.from.slice(0, 4) === f.to.slice(0, 4)) {
+      focusYear = f.from.slice(0, 4);
+    } else if (state.events.length) {
+      const filteredYearCounts = new Map();
+      for (const ev of filtered) {
+        const y = ev.start.slice(0, 4);
+        filteredYearCounts.set(y, (filteredYearCounts.get(y) || 0) + 1);
+      }
+      let bestCount = -1;
+      for (const [y, c] of filteredYearCounts) {
+        if (c > bestCount || (c === bestCount && y > focusYear)) {
+          bestCount = c;
+          focusYear = y;
+        }
+      }
+    }
+    const monthCounts = new Map();
+    if (focusYear) {
+      for (const ev of filtered) {
+        if (ev.p > 1) continue;
+        const m = ev.start.slice(0, 7);
+        if (m.startsWith(focusYear + '-')) monthCounts.set(m, (monthCounts.get(m) || 0) + 1);
+      }
+    }
+    const maxMonth = Math.max(1, ...Array.from(monthCounts.values()));
+    el.monthChartTitle.textContent = focusYear ? `Meses de ${focusYear}` : 'Meses';
+    el.monthChartNote.textContent = focusYear
+      ? 'Solo se asignan a meses los eventos con precisión de día o mes; los de año o década se agrupan en «Durante el año». Haz clic en un mes para filtrarlo.'
+      : 'No hay eventos para mostrar por mes.';
+    if (focusYear) {
+      el.monthChart.innerHTML = MONTHS_SHORT.map((name, i) => {
+        const mm = String(i + 1).padStart(2, '0');
+        const key = `${focusYear}-${mm}`;
+        const count = monthCounts.get(key) || 0;
+        const h = count ? Math.max(2, Math.round(Math.sqrt(count / maxMonth) * 100)) : 2;
+        const fromKey = `${key}-01`;
+        const toKey = `${key}-${String(daysInMonth(Number(focusYear), i + 1)).padStart(2, '0')}`;
+        const active = f.from === fromKey && f.to === toKey;
+        return `<button type="button" class="bar-btn${active ? ' is-active' : ''}" data-stat-action="month" data-value="${key}" ` +
+          `aria-pressed="${active}" aria-label="${MONTHS_ES[i]} de ${focusYear}: ${fmtNumber(count)} eventos. Filtrar por mes" title="${MONTHS_ES[i]} de ${focusYear}: ${fmtNumber(count)} eventos">` +
+          `<span class="bar-count">${count ? fmtNumber(count) : ''}</span>` +
+          `<span class="bar-fill${count ? '' : ' is-zero'}" style="height:${h}px"></span>` +
+          `<span class="bar-label">${name}</span></button>`;
+      }).join('');
+    } else {
+      el.monthChart.innerHTML = '';
+    }
+
+    // Precision / relation distributions
+    const pCounts = new Array(4).fill(0);
+    const rCounts = new Array(5).fill(0);
+    for (const ev of filtered) {
+      pCounts[ev.p]++;
+      rCounts[ev.r]++;
+    }
+    const maxP = Math.max(1, ...pCounts);
+    const activeP = f.precision.size === 1 ? Array.from(f.precision)[0] : null;
+    el.precisionChart.innerHTML = PRECISION_CODES.map((code, i) => {
+      const count = pCounts[i];
+      const active = activeP === code;
+      return `<button type="button" class="hbar${active ? ' is-active' : ''}" data-stat-action="precision" data-value="${code}" ` +
+        `aria-pressed="${active}" aria-label="Precisión ${PRECISION_LABELS[code]}: ${fmtNumber(count)} eventos. Filtrar">` +
+        `<span>${PRECISION_LABELS[code]}</span>` +
+        `<span class="hbar-track"><span class="hbar-fill" style="width:${Math.round((count / maxP) * 100)}%"></span></span>` +
+        `<span class="hbar-n">${fmtNumber(count)}</span></button>`;
+    }).join('');
+    const maxR = Math.max(1, ...rCounts);
+    const activeR = f.relation.size === 1 ? Array.from(f.relation)[0] : null;
+    el.relationChart.innerHTML = RELATION_CODES.map((code, i) => {
+      const count = rCounts[i];
+      const active = activeR === code;
+      return `<button type="button" class="hbar${active ? ' is-active' : ''}" data-stat-action="relation" data-value="${code}" ` +
+        `aria-pressed="${active}" aria-label="Relación ${RELATION_LABELS[code]}: ${fmtNumber(count)} eventos. Filtrar">` +
+        `<span>${RELATION_LABELS[code]}</span>` +
+        `<span class="hbar-track"><span class="hbar-fill" style="width:${Math.round((count / maxR) * 100)}%"></span></span>` +
+        `<span class="hbar-n">${fmtNumber(count)}</span></button>`;
+    }).join('');
+
+    // Top lists
+    const entCounts = new Map();
+    const catCounts = new Map();
+    const tlCounts = new Map();
+    const domCounts = new Map();
+    for (const ev of filtered) {
+      for (const id of ev.entities) entCounts.set(id, (entCounts.get(id) || 0) + 1);
+      for (const id of ev.categories) catCounts.set(id, (catCounts.get(id) || 0) + 1);
+      for (const id of ev.timelines) tlCounts.set(id, (tlCounts.get(id) || 0) + 1);
+      for (const id of ev.domains) domCounts.set(id, (domCounts.get(id) || 0) + 1);
+    }
+    const sortedTop = (map, names, limit) =>
+      Array.from(map.entries())
+        .sort((a, b) => b[1] - a[1] || names[a[0]].localeCompare(names[b[0]]))
+        .slice(0, limit);
+
+    function listHTML(items, names, action, activeValue) {
+      if (!items.length) return '<li class="muted">Sin datos</li>';
+      return items.map(([id, count]) => {
+        const name = names[id];
+        const active = activeValue && activeValue === name;
+        return `<li><button type="button" class="${active ? 'is-active' : ''}" data-stat-action="${action}" data-value="${escapeAttr(name)}" ` +
+          `aria-pressed="${active}" title="${escapeAttr(name)}: ${fmtNumber(count)} eventos">${escapeHtml(name)}</button>` +
+          `<span class="n">${fmtNumber(count)}</span></li>`;
+      }).join('');
+    }
+    el.topEntities.innerHTML = listHTML(sortedTop(entCounts, state.data.entities, 12), state.data.entities, 'entity', f.entity);
+    el.topCategories.innerHTML = listHTML(sortedTop(catCounts, state.data.categories, 12), state.data.categories, 'category', f.category);
+    el.topTimelines.innerHTML = listHTML(sortedTop(tlCounts, state.data.timelines, 12), state.data.timelines, 'timeline', f.timeline);
+    el.topDomains.innerHTML = listHTML(sortedTop(domCounts, state.data.domains, 12), state.data.domains, 'domain', f.domain);
+  }
+
+  function handleStatClick(action, value) {
+    const f = state.filters;
+    if (action === 'year') {
+      const from = `${value}-01-01`;
+      const to = `${value}-12-31`;
+      if (f.from === from && f.to === to) { f.from = ''; f.to = ''; }
+      else { f.from = from; f.to = to; }
+      applyFilters();
+    } else if (action === 'month') {
+      const [year, month] = value.split('-').map(Number);
+      const from = `${value}-01`;
+      const to = `${value}-${String(daysInMonth(year, month)).padStart(2, '0')}`;
+      if (f.from === from && f.to === to) { f.from = ''; f.to = ''; }
+      else { f.from = from; f.to = to; }
+      applyFilters();
+    } else if (action === 'precision') {
+      if (f.precision.size === 1 && f.precision.has(value)) f.precision.clear();
+      else { f.precision.clear(); f.precision.add(value); }
+      applyFilters();
+    } else if (action === 'relation') {
+      if (f.relation.size === 1 && f.relation.has(value)) f.relation.clear();
+      else { f.relation.clear(); f.relation.add(value); }
+      applyFilters();
+    } else if (action === 'entity') {
+      f.entity = f.entity === value ? '' : value;
+      applyFilters();
+    } else if (action === 'category') {
+      f.category = f.category === value ? '' : value;
+      applyFilters();
+    } else if (action === 'timeline') {
+      f.timeline = f.timeline === value ? '' : value;
+      applyFilters();
+    } else if (action === 'domain') {
+      f.domain = f.domain === value ? '' : value;
+      applyFilters();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Detail dialog
+  // ------------------------------------------------------------------
+  function fetchShard(shardIdx) {
+    if (state.shardCache.has(shardIdx)) return state.shardCache.get(shardIdx);
+    const path = DATA_DIR + state.data.shards[shardIdx];
+    const promise = fetch(path)
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .catch((err) => {
+        state.shardCache.delete(shardIdx);
+        throw err;
+      });
+    state.shardCache.set(shardIdx, promise);
+    return promise;
+  }
+
+  function updateBodyLock() {
+    const anyOpen = !!document.querySelector('dialog[open]');
+    document.body.classList.toggle('no-scroll', anyOpen);
+  }
+
+  function renderDetailLoading() {
+    el.detailContent.innerHTML =
+      '<p class="muted">Cargando evento…</p>';
+  }
+
+  function linkifyReference(ref) {
+    const raw = String(ref || '');
+    const m = raw.match(/https?:\/\/[^\s<>"']+/);
+    if (!m) return escapeHtml(raw);
+    const found = m[0].replace(/[.,;)]+$/, '');
+    const trailingPunct = m[0].slice(found.length);
+    const idx = m.index;
+    const before = escapeHtml(raw.slice(0, idx));
+    const after = escapeHtml(trailingPunct + raw.slice(idx + m[0].length));
+    const href = escapeAttr(found);
+    return `${before}<a href="${href}" target="_blank" rel="noopener noreferrer">${escapeHtml(found)}</a>${after}`;
+  }
+
+  function buildDetailHTML(ev, shardData) {
+    const names = state.data;
+    const tokens = state.activeSearchTokens;
+    const dateNorm = formatNormalizedDate(ev, { short: false, withTime: true });
+    const pCode = PRECISION_CODES[ev.p];
+    const rCode = RELATION_CODES[ev.r];
+    const badges = [
+      `<span class="badge badge-precision">Precisión: ${PRECISION_LABELS[pCode]}</span>`,
+      `<span class="badge">Relación: ${RELATION_LABELS[rCode]}</span>`,
+      `<span class="badge">Confianza: ${Math.round((ev.confidence || 0) * 100)} %</span>`
+    ];
+    if (ev.inferred) {
+      badges.push('<span class="badge badge-warn">Fecha inferida (el título no contenía una fecha explícita)</span>');
+    }
+    if (ev.time) badges.push(`<span class="badge badge-time">Hora: ${escapeHtml(ev.time.slice(0, 5))}</span>`);
+
+    let imageHtml = '';
+    const img = shardData.image;
+    if (img) {
+      if (img.ok) {
+        imageHtml = '<div class="detail-image"><figure>' +
+          `<img src="${imgUrl(img.src)}" alt="${escapeAttr(img.alt || ev.title)}" data-detail-img>` +
+          (img.caption ? `<figcaption>${escapeHtml(img.caption)}</figcaption>` : '') +
+          '</figure></div>';
+      } else {
+        imageHtml = '<div class="detail-image"><div class="detail-image-missing">' +
+          `Imagen referenciada no disponible en el archivo descargado (<code>${escapeHtml(img.src || '')}</code>).` +
+          (img.caption ? `<br>${escapeHtml(img.caption)}` : '') +
+          '</div></div>';
+      }
+    }
+
+    const tagSection = (title, ids, namesArr, type) => {
+      if (!ids || !ids.length) return '';
+      const btns = ids.map((id) => {
+        const name = namesArr[id];
+        return `<button type="button" class="tag-btn${type === 'entity' ? ' tag-entity' : ''}" ` +
+          `data-tag-type="${type}" data-tag-value="${escapeAttr(name)}" ` +
+          `title="Filtrar por ${type === 'entity' ? 'entidad' : type === 'category' ? 'categoría' : 'timeline'}">` +
+          `${escapeHtml(name)}</button>`;
+      }).join('');
+      return `<section class="detail-section"><h3>${title}</h3><div class="tag-list">${btns}</div></section>`;
+    };
+
+    const refs = shardData.references || [];
+    const refsHtml = refs.length
+      ? `<ol class="ref-list">${refs.map((r) => `<li>${linkifyReference(r)}</li>`).join('')}</ol>`
+      : '<p class="muted small">Sin referencias.</p>';
+
+    const shareUrl = location.origin + location.pathname + eventHref(ev.id);
+    const bodyHTML = String(shardData.body || '')
+      .split(/\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .map((p) => `<p>${highlightHTML(p, tokens)}</p>`)
+      .join('') || '<p class="muted">Sin texto.</p>';
+
+    return (
+      `<h2 id="detail-title">${escapeHtml(ev.title)}</h2>` +
+      '<div class="detail-dates">' +
+        `<span class="detail-date-normalized">${escapeHtml(dateNorm)}</span>` +
+        (ev.dateText ? `<span class="detail-date-original">Fecha original: ${escapeHtml(ev.dateText)}</span>` : '') +
+      '</div>' +
+      `<div class="detail-badges">${badges.join('')}</div>` +
+      imageHtml +
+      `<div class="detail-body">${bodyHTML}</div>` +
+      tagSection('Entidades', ev.entities, names.entities, 'entity') +
+      tagSection('Categorías', ev.categories, names.categories, 'category') +
+      tagSection('Timelines', ev.timelines, names.timelines, 'timeline') +
+      `<section class="detail-section"><h3>Referencias (${refs.length})</h3>${refsHtml}</section>` +
+      `<div class="share-url">Enlace permanente: <a href="${escapeAttr(eventHref(ev.id))}" id="detail-permalink-link">${escapeHtml(shareUrl)}</a></div>`
+    );
+  }
+
+  function updateDetailNav() {
+    const ctx = state.detailContext || state.events;
+    const idx = ctx.findIndex((e) => e.id === state.detailId);
+    el.detailPrev.disabled = idx <= 0;
+    el.detailNext.disabled = idx < 0 || idx >= ctx.length - 1;
+    if (idx >= 0) {
+      const label = state.detailContextIsFiltered ? 'vista filtrada' : 'todos los eventos';
+      el.detailPosition.textContent = `${fmtNumber(idx + 1)} / ${fmtNumber(ctx.length)} · ${label}`;
+    } else {
+      el.detailPosition.textContent = '';
+    }
+  }
+
+  function openEvent(id, options) {
+    const opts = options || {};
+    const ev = state.eventById.get(id);
+    if (!ev) {
+      toast('Evento no encontrado');
+      return;
+    }
+    const wasOpen = state.detailId != null;
+    state.detailId = id;
+    const inFiltered = state.filtered.some((e) => e.id === id);
+    if (inFiltered) {
+      state.detailContext = state.filtered;
+      state.detailContextIsFiltered = true;
+    } else {
+      state.detailContext = state.events;
+      state.detailContextIsFiltered = false;
+    }
+    const token = ++state.dialogCleanupToken;
+    updateDetailNav();
+    renderDetailLoading();
+    el.detailContent.scrollTop = 0;
+    const dialogInner = el.detailDialog.querySelector('.dialog-inner');
+    if (dialogInner) dialogInner.scrollTop = 0;
+    if (!el.detailDialog.open) {
+      el.detailDialog.showModal();
+      updateBodyLock();
+    }
+    syncUrl(opts.push === true && !wasOpen);
+    fetchShard(ev.shard)
+      .then((shard) => {
+        if (token !== state.dialogCleanupToken || state.detailId !== id) return;
+        const shardData = shard[ev.id];
+        if (!shardData) throw new Error('Evento ausente del shard');
+        el.detailContent.innerHTML = buildDetailHTML(ev, shardData);
+      })
+      .catch((err) => {
+        if (token !== state.dialogCleanupToken) return;
+        el.detailContent.innerHTML =
+          `<h2 id="detail-title">${escapeHtml(ev.title)}</h2>` +
+          '<p class="muted">No se pudo cargar el cuerpo completo del evento. ' +
+          'Comprueba que el pipeline de datos se haya ejecutado (<code>python3 data/build_web_data.py</code>).</p>';
+      });
+  }
+
+  function closeDetail() {
+    if (el.detailDialog.open) el.detailDialog.close();
+  }
+
+  function navigateDetail(delta) {
+    if (!state.detailId) return;
+    const ctx = state.detailContext || state.events;
+    const idx = ctx.findIndex((e) => e.id === state.detailId);
+    if (idx < 0) return;
+    const next = ctx[idx + delta];
+    if (next) openEvent(next.id, { push: false });
+  }
+
+  // ------------------------------------------------------------------
+  // Entity explorer
+  // ------------------------------------------------------------------
+  function loadIndices() {
+    if (state.indices) return Promise.resolve(state.indices);
+    if (state.indicesPromise) return state.indicesPromise;
+    state.indicesPromise = fetch(DATA_DIR + 'indices.json')
+      .then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then((data) => {
+        state.indices = data;
+        const stats = state.data.entities.map((name, id) => ({
+          id,
+          name,
+          count: data.entities[id] ? data.entities[id].length : 0
+        }));
+        stats.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+        state.entityStats = stats;
+        return data;
+      })
+      .catch((err) => {
+        state.indicesPromise = null;
+        throw err;
+      });
+    return state.indicesPromise;
+  }
+
+  function renderEntityList(query) {
+    if (!state.entityStats) return;
+    const q = normalizeFold(String(query || '').trim());
+    const matches = q
+      ? state.entityStats.filter((e) => normalizeFold(e.name).includes(q))
+      : state.entityStats;
+    const limit = 100;
+    const shown = matches.slice(0, limit);
+    el.entityListStatus.textContent = q
+      ? `${fmtNumber(matches.length)} entidad${matches.length === 1 ? '' : 'es'}` +
+        (matches.length > limit ? ` (mostrando ${limit})` : '')
+      : `${fmtNumber(state.entityStats.length)} entidades ordenadas por nº de eventos`;
+    el.entityList.innerHTML = shown.map((e) =>
+      `<button type="button" class="entity-item${e.id === state.entitySelectedId ? ' is-active' : ''}" ` +
+      `data-entity-id="${e.id}" title="${escapeAttr(e.name)}: ${fmtNumber(e.count)} eventos">` +
+      `<span>${escapeHtml(e.name)}</span><span class="n">${fmtNumber(e.count)}</span></button>`
+    ).join('');
+    if (!shown.length) {
+      el.entityList.innerHTML = '<p class="muted small">Sin coincidencias.</p>';
+    }
+  }
+
+  function selectEntity(entityId, options) {
+    if (!state.indices) return;
+    const opts = options || {};
+    state.entitySelectedId = entityId;
+    if (!opts.keepShowCount) state.entityShowCount = 30;
+    const items = el.entityList.querySelectorAll('.entity-item');
+    items.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.entityId) === entityId));
+    renderEntityDetail(entityId);
+  }
+
+  function renderEntityDetail(entityId) {
+    const data = state.indices;
+    if (!data) return;
+    const name = state.data.entities[entityId];
+    const eventIds = data.entities[entityId] || [];
+    const events = eventIds.map((idx) => state.events[idx]).filter(Boolean);
+    const catCounts = new Map();
+    const tlCounts = new Map();
+    const related = new Map();
+    for (const ev of events) {
+      for (const c of ev.categories) catCounts.set(c, (catCounts.get(c) || 0) + 1);
+      for (const t of ev.timelines) tlCounts.set(t, (tlCounts.get(t) || 0) + 1);
+      for (const eid of ev.entities) {
+        if (eid === entityId) continue;
+        related.set(eid, (related.get(eid) || 0) + 1);
+      }
+    }
+    const topRelated = Array.from(related.entries())
+      .sort((a, b) => b[1] - a[1] || state.data.entities[a[0]].localeCompare(state.data.entities[b[0]]))
+      .slice(0, 18);
+    const topCats = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const topTls = Array.from(tlCounts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const shown = events.slice(0, state.entityShowCount);
+    const relatedHtml = topRelated.length
+      ? topRelated.map(([id, n]) =>
+          `<button type="button" class="related-btn" data-related-entity="${id}" ` +
+          `title="${escapeAttr(state.data.entities[id])}: ${fmtNumber(n)} eventos en común con ${escapeAttr(name)}">` +
+          `${escapeHtml(state.data.entities[id])}<b>${fmtNumber(n)}</b></button>`
+        ).join('')
+      : '<p class="muted small">Sin entidades relacionadas.</p>';
+    const catHtml = topCats.length
+      ? topCats.map(([id, n]) =>
+          `<button type="button" class="related-btn" data-related-category="${escapeAttr(state.data.categories[id])}" ` +
+          `title="Filtrar por categoría">${escapeHtml(state.data.categories[id])}<b>${fmtNumber(n)}</b></button>`
+        ).join('')
+      : '<p class="muted small">Sin categorías.</p>';
+    const eventsHtml = shown.map((ev) => {
+      const date = formatNormalizedDate(ev, { short: true, withTime: false });
+      return `<button type="button" class="entity-event" data-entity-event="${escapeAttr(ev.id)}" title="${escapeAttr(ev.title)}">` +
+        `<span class="d">${escapeHtml(date)}</span><span>${escapeHtml(ev.title)}</span></button>`;
+    }).join('');
+    el.entityDetail.innerHTML =
+      `<h3>${escapeHtml(name)}</h3>` +
+      `<p class="muted small">${fmtNumber(events.length)} evento${events.length === 1 ? '' : 's'} · entidad nº ${entityId + 1} del índice</p>` +
+      '<div class="entity-actions">' +
+        `<button type="button" class="btn btn-small" data-entity-filter="${escapeAttr(name)}">Filtrar cronología por esta entidad</button>` +
+      '</div>' +
+      `<h4>Entidades relacionadas (eventos compartidos)</h4><div class="related-list">${relatedHtml}</div>` +
+      `<h4>Categorías principales</h4><div class="related-list">${catHtml}</div>` +
+      (topTls.length ? `<h4>Timelines</h4><div class="related-list">${topTls.map(([id, n]) => `<span class="related-btn" style="cursor:default">${escapeHtml(state.data.timelines[id])}<b>${fmtNumber(n)}</b></span>`).join('')}</div>` : '') +
+      `<h4>Eventos de esta entidad (${fmtNumber(events.length)})</h4>` +
+      `<div class="entity-events">${eventsHtml || '<p class="muted small">Sin eventos.</p>'}</div>` +
+      (events.length > state.entityShowCount
+        ? `<div style="margin-top:.6rem"><button type="button" class="btn btn-small" id="entity-show-more">Mostrar más eventos (quedan ${fmtNumber(events.length - state.entityShowCount)})</button></div>`
+        : '');
+  }
+
+  async function openEntities(preferredName) {
+    if (!el.entitiesDialog.open) {
+      el.entitiesDialog.showModal();
+      updateBodyLock();
+    }
+    el.entityDetail.innerHTML = '<p class="muted">Cargando índice de entidades…</p>';
+    try {
+      await loadIndices();
+    } catch (err) {
+      el.entityDetail.innerHTML = '<p class="muted">No se pudo cargar el índice de entidades.</p>';
+      return;
+    }
+    const pref = preferredName || state.filters.entity || '';
+    let selectedName = pref;
+    if (!selectedName && state.entityStats && state.entityStats.length) selectedName = state.entityStats[0].name;
+    let selectedId = null;
+    if (selectedName) {
+      const exact = state.entityNameLowerToId.get(selectedName.toLowerCase());
+      if (exact != null) selectedId = exact;
+      else if (state.entityStats.length) selectedId = state.entityStats[0].id;
+    }
+    state.entitySelectedId = selectedId;
+    renderEntityList(el.entitySearch.value);
+    if (selectedId != null) {
+      selectEntity(selectedId);
+      const item = el.entityList.querySelector(`[data-entity-id="${selectedId}"]`);
+      if (item) item.scrollIntoView({ block: 'nearest' });
+    } else {
+      el.entityDetail.innerHTML = '<p class="muted">Selecciona una entidad para ver sus eventos y entidades relacionadas.</p>';
+    }
+  }
+
+  function handleEntityEventClick(ev) {
+    if (!state.indices) return;
+    if (ev.target.closest('#entity-show-more')) {
+      state.entityShowCount += 30;
+      if (state.entitySelectedId != null) renderEntityDetail(state.entitySelectedId);
+      return;
+    }
+    const filterBtn = ev.target.closest('[data-entity-filter]');
+    if (filterBtn) {
+      const name = filterBtn.dataset.entityFilter;
+      state.filters.entity = name;
+      state.entitySelectedId = state.entityNameLowerToId.get(name.toLowerCase());
+      el.entitiesDialog.close();
+      updateBodyLock();
+      applyFilters();
+      scrollToElement($('timeline-section'));
+      return;
+    }
+    const related = ev.target.closest('[data-related-entity]');
+    if (related) {
+      selectEntity(Number(related.dataset.relatedEntity));
+      return;
+    }
+    const relatedCat = ev.target.closest('[data-related-category]');
+    if (relatedCat) {
+      state.filters.category = relatedCat.dataset.relatedCategory;
+      el.entitiesDialog.close();
+      updateBodyLock();
+      applyFilters();
+      scrollToElement($('timeline-section'));
+      return;
+    }
+    const item = ev.target.closest('[data-entity-event]');
+    if (item) {
+      openEvent(item.dataset.entityEvent, { push: true });
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Export
+  // ------------------------------------------------------------------
+  function exportRow(ev) {
+    const names = state.data;
+    const joinNames = (ids, arr) => ids.map((id) => arr[id]).join('; ');
+    return {
+      id: ev.id,
+      title: ev.title,
+      date_start: ev.start,
+      date_end: ev.end,
+      date_precision: PRECISION_CODES[ev.p],
+      date_relation: RELATION_CODES[ev.r],
+      time_start: ev.time || '',
+      date_text: ev.dateText,
+      date_confidence: ev.confidence,
+      date_inferred: ev.inferred,
+      excerpt: ev.excerpt,
+      image: ev.img || '',
+      image_available: !!ev.imgOk,
+      entities: joinNames(ev.entities, names.entities),
+      categories: joinNames(ev.categories, names.categories),
+      timelines: joinNames(ev.timelines, names.timelines),
+      sources: joinNames(ev.domains, names.domains)
+    };
+  }
+
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function csvEscape(value) {
+    const s = String(value == null ? '' : value);
+    return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function exportFiltered(format) {
+    const rows = state.filtered;
+    if (!rows.length) {
+      toast('No hay eventos que exportar con los filtros actuales');
+      return;
+    }
+    const stamp = new Date().toISOString().slice(0, 10);
+    const rowsOut = rows.map(exportRow);
+    if (format === 'json') {
+      const payload = {
+        exported_at: new Date().toISOString(),
+        count: rowsOut.length,
+        total_events: state.events.length,
+        query: state.query.trim() || null,
+        filters: {
+          from: state.filters.from || null,
+          to: state.filters.to || null,
+          precision: Array.from(state.filters.precision),
+          relation: Array.from(state.filters.relation),
+          timeline: state.filters.timeline || null,
+          category: state.filters.category || null,
+          entity: state.filters.entity || null,
+          domain: state.filters.domain || null,
+          image: state.filters.image,
+          time: state.filters.time
+        },
+        events: rowsOut
+      };
+      downloadBlob(
+        new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' }),
+        `911-timeline-${stamp}.json`
+      );
+    } else {
+      const headers = [
+        'id', 'title', 'date_start', 'date_end', 'date_precision', 'date_relation',
+        'time_start', 'date_text', 'date_confidence', 'date_inferred', 'excerpt',
+        'image', 'image_available', 'entities', 'categories', 'timelines', 'sources'
+      ];
+      const lines = [headers.join(',')];
+      for (const row of rowsOut) {
+        lines.push(headers.map((h) => csvEscape(typeof row[h] === 'boolean' ? (row[h] ? 'true' : 'false') : row[h])).join(','));
+      }
+      downloadBlob(
+        new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
+        `911-timeline-${stamp}.csv`
+      );
+    }
+    toast(`${fmtNumber(rowsOut.length)} evento${rowsOut.length === 1 ? '' : 's'} exportado${rowsOut.length === 1 ? '' : 's'} (${format.toUpperCase()})`);
+  }
+
+  // ------------------------------------------------------------------
+  // Theme & keyboard
+  // ------------------------------------------------------------------
+  function updateThemeButton() {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    el.themeIcon.textContent = dark ? '☀' : '☾';
+    el.themeToggle.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    el.themeToggle.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  }
+
+  function toggleTheme() {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('911-theme', next); } catch (e) {}
+    updateThemeButton();
+  }
+
+  function isTypingTarget(target) {
+    if (!target) return false;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  // ------------------------------------------------------------------
+  // Initialization & events
+  // ------------------------------------------------------------------
+  function bindElements() {
+    const ids = [
+      'topbar', 'theme-toggle', 'theme-icon', 'open-entities', 'open-about', 'random-btn',
+      'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
+      'clear-filters', 'filter-from', 'filter-to', 'precision-filters', 'relation-filters',
+      'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
+      'entity-explore-link', 'filter-image', 'filter-time', 'active-filters',
+      'metric-row', 'stats-subtitle', 'global-totals', 'year-chart', 'month-chart',
+      'month-chart-title', 'month-chart-note', 'precision-chart', 'relation-chart',
+      'top-entities', 'top-categories', 'top-timelines', 'top-domains',
+      'result-count', 'query-highlight', 'year-nav', 'timeline', 'empty-state',
+      'empty-clear', 'expand-all', 'collapse-all', 'export-json', 'export-csv',
+      'detail-dialog', 'detail-content', 'detail-prev', 'detail-next',
+      'detail-position', 'detail-permalink', 'detail-close',
+      'entities-dialog', 'entities-close', 'entity-search', 'entity-list-status',
+      'entity-list', 'entity-detail',
+      'about-dialog', 'about-close', 'about-stats', 'toast'
+    ];
+    ids.forEach((id) => { el[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id); });
+    // aliases with explicit names used above
+    el.filterFrom = $('filter-from');
+    el.filterTo = $('filter-to');
+    el.filterTimeline = $('filter-timeline');
+    el.filterCategory = $('filter-category');
+    el.filterEntity = $('filter-entity');
+    el.precisionFilters = $('precision-filters');
+    el.relationFilters = $('relation-filters');
+    el.searchInput = $('search-input');
+    el.searchClear = $('search-clear');
+    el.searchStatus = $('search-status');
+    el.moreStats = $('more-stats');
+    el.activeFilters = $('active-filters');
+    el.emptyState = $('empty-state');
+    el.resultCount = $('result-count');
+    el.queryHighlight = $('query-highlight');
+    el.yearNav = $('year-nav');
+    el.timeline = $('timeline');
+    el.yearChart = $('year-chart');
+    el.monthChart = $('month-chart');
+    el.monthChartTitle = $('month-chart-title');
+    el.monthChartNote = $('month-chart-note');
+    el.precisionChart = $('precision-chart');
+    el.relationChart = $('relation-chart');
+    el.topEntities = $('top-entities');
+    el.topCategories = $('top-categories');
+    el.topTimelines = $('top-timelines');
+    el.topDomains = $('top-domains');
+    el.metricRow = $('metric-row');
+    el.globalTotals = $('global-totals');
+    el.filtersCount = $('filters-count');
+    el.aboutStats = $('about-stats');
+    el.detailDialog = $('detail-dialog');
+    el.detailContent = $('detail-content');
+    el.detailPrev = $('detail-prev');
+    el.detailNext = $('detail-next');
+    el.detailPosition = $('detail-position');
+    el.detailPermalink = $('detail-permalink');
+    el.detailClose = $('detail-close');
+    el.entitiesDialog = $('entities-dialog');
+    el.entitiesClose = $('entities-close');
+    el.entitySearch = $('entity-search');
+    el.entityListStatus = $('entity-list-status');
+    el.entityList = $('entity-list');
+    el.entityDetail = $('entity-detail');
+    el.aboutDialog = $('about-dialog');
+    el.aboutClose = $('about-close');
+    el.toast = $('toast');
+    el.themeToggle = $('theme-toggle');
+    el.themeIcon = $('theme-icon');
+  }
+
+  function populateFilterOptions() {
+    const stats = state.stats || {};
+    const orderMap = (list, items) => {
+      const freq = new Map((list || []).map(([name, count]) => [name, count]));
+      return items.slice().sort((a, b) => (freq.get(b) || 0) - (freq.get(a) || 0) || a.localeCompare(b));
+    };
+    const timelines = orderMap(stats.topTimelines, state.data.timelines);
+    const categories = orderMap(stats.topCategories, state.data.categories);
+
+    el.filterTimeline.innerHTML = '<option value="">Todas las timelines</option>' +
+      timelines.map((t) => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('');
+    el.filterCategory.innerHTML = '<option value="">Todas las categorías</option>' +
+      categories.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
+
+    el.precisionFilters.innerHTML = PRECISION_CODES.map((code) =>
+      `<label class="check"><input type="checkbox" value="${code}"> ${PRECISION_LABELS[code]}</label>`
+    ).join('');
+    el.relationFilters.innerHTML = RELATION_CODES.map((code) =>
+      `<label class="check"><input type="checkbox" value="${code}"> ${RELATION_LABELS[code]}</label>`
+    ).join('');
+
+    const datalistFrag = document.createDocumentFragment();
+    state.data.entities.forEach((name) => {
+      const opt = document.createElement('option');
+      opt.value = name;
+      datalistFrag.appendChild(opt);
+    });
+    el.entityDatalist.appendChild(datalistFrag);
+
+    state.entityNameToId = new Map();
+    state.entityNameLowerToId = new Map();
+    state.data.entities.forEach((name, i) => {
+      state.entityNameToId.set(name, i);
+      state.entityNameLowerToId.set(name.toLowerCase(), i);
+    });
+    state.normalizedEntityNames = null;
+  }
+
+  function attachEvents() {
+    // Theme
+    el.themeToggle.addEventListener('click', toggleTheme);
+    updateThemeButton();
+
+    // Dialogs open/close
+    el.openEntities = $('open-entities');
+    el.openAbout = $('open-about');
+    if (el.openEntities) el.openEntities.addEventListener('click', () => openEntities());
+    if (el.openAbout) el.openAbout.addEventListener('click', () => {
+      if (!el.aboutDialog.open) { el.aboutDialog.showModal(); updateBodyLock(); }
+    });
+    document.querySelectorAll('[data-open-about]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (!el.aboutDialog.open) { el.aboutDialog.showModal(); updateBodyLock(); }
+      })
+    );
+    el.aboutClose.addEventListener('click', () => el.aboutDialog.close());
+    el.entitiesClose.addEventListener('click', () => el.entitiesDialog.close());
+    el.entityExploreLink = $('entity-explore-link');
+    if (el.entityExploreLink) el.entityExploreLink.addEventListener('click', () => openEntities());
+
+    [el.detailDialog, el.entitiesDialog, el.aboutDialog].forEach((dialog) => {
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', updateBodyLock);
+    });
+
+    el.detailClose.addEventListener('click', closeDetail);
+    el.detailDialog.addEventListener('close', () => {
+      if (state.detailId) {
+        state.detailId = null;
+        state.detailContext = null;
+        state.detailContextIsFiltered = false;
+        syncUrl(false);
+      }
+    });
+    el.detailPrev.addEventListener('click', () => navigateDetail(-1));
+    el.detailNext.addEventListener('click', () => navigateDetail(1));
+    el.detailPermalink.addEventListener('click', () => {
+      if (!state.detailId) return;
+      const p = paramsFromState(false);
+      p.set('event', state.detailId);
+      const url = location.origin + location.pathname + '?' + p.toString();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(
+          () => toast('Enlace permanente copiado'),
+          () => toast(url)
+        );
+      } else {
+        window.prompt('Enlace permanente', url);
+      }
+    });
+
+    // Detail image error fallback
+    el.detailContent.addEventListener('error', (e) => {
+      const target = e.target;
+      if (target && target.matches && target.matches('img[data-detail-img]')) {
+        const fig = target.closest('figure');
+        if (fig) {
+          const box = document.createElement('div');
+          box.className = 'detail-image-missing';
+          box.textContent = 'No se pudo cargar la imagen; el archivo puede faltar en el build.';
+          fig.replaceWith(box);
+        }
+      }
+    }, true);
+
+    // Detail tag clicks
+    el.detailContent.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tag-btn');
+      if (!btn) return;
+      const type = btn.dataset.tagType;
+      const value = btn.dataset.tagValue;
+      if (!type || !value) return;
+      if (type === 'entity') state.filters.entity = value;
+      else if (type === 'category') state.filters.category = value;
+      else if (type === 'timeline') state.filters.timeline = value;
+      if (el.entitiesDialog.open) el.entitiesDialog.close();
+      closeDetail();
+      applyFilters();
+      scrollToElement($('timeline-section'));
+    });
+
+    // Timeline card image fallback (capture because error doesn't bubble)
+    el.timeline.addEventListener('error', (e) => {
+      const target = e.target;
+      if (target && target.matches && target.matches('img[data-fallback]')) {
+        const thumb = target.closest('.event-thumb');
+        if (thumb) {
+          thumb.classList.add('is-broken');
+          let missing = thumb.querySelector('.thumb-missing');
+          if (!missing) {
+            missing = document.createElement('span');
+            missing.className = 'thumb-missing';
+            missing.textContent = 'Imagen no disponible';
+            thumb.appendChild(missing);
+          }
+        }
+      }
+    }, true);
+
+    // Timeline delegation
+    el.timeline.addEventListener('click', (e) => {
+      const link = e.target.closest('a.event-link, a.event-thumb');
+      if (link) {
+        e.preventDefault();
+        const card = link.closest('.event-card');
+        const id = card && card.dataset.id;
+        if (id) openEvent(id, { push: true });
+      }
+    });
+    el.yearNav.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-year]');
+      if (btn) openYear(btn.dataset.year);
+    });
+    el.expandAll.addEventListener('click', () => {
+      state.currentGroups.forEach((g) => toggleYear(g, true));
+    });
+    el.collapseAll.addEventListener('click', () => {
+      state.currentGroups.forEach((g) => toggleYear(g, false));
+    });
+
+    // Search
+    el.searchInput.addEventListener('focus', () => {
+      loadSearchIndex().catch(() => {});
+    });
+    el.searchInput.addEventListener('input', () => {
+      state.query = el.searchInput.value;
+      el.searchClear.hidden = !el.searchInput.value;
+      state.searchSet = null;
+      state.searchForQuery = null;
+      state.activeSearchTokens = [];
+      state.searchLoading = false;
+      state.searchError = false;
+      state.searchStatus = '';
+      updateQueryNote();
+      clearTimeout(searchTimer);
+      const raw = el.searchInput.value;
+      if (!raw.trim()) {
+        el.searchClear.hidden = true;
+        state.searchStatus = '';
+        setSearchStatus('');
+        applyFilters();
+        return;
+      }
+      const tokens = queryTokens(raw);
+      if (!tokens.length) {
+        state.searchStatus = 'Escribe al menos 2 letras (o un número) para buscar.';
+        setSearchStatus(state.searchStatus);
+        updateQueryNote();
+        applyFilters();
+        return;
+      }
+      setSearchStatus('Escribiendo…');
+      searchTimer = setTimeout(() => {
+        performSearch(raw);
+      }, 220);
+    });
+    el.searchClear.addEventListener('click', clearSearch);
+
+    // Filters
+    el.filterFrom.addEventListener('change', () => { state.filters.from = el.filterFrom.value; applyFilters(); });
+    el.filterTo.addEventListener('change', () => { state.filters.to = el.filterTo.value; applyFilters(); });
+    el.precisionFilters.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"]');
+      if (!cb) return;
+      if (cb.checked) state.filters.precision.add(cb.value);
+      else state.filters.precision.delete(cb.value);
+      applyFilters();
+    });
+    el.relationFilters.addEventListener('change', (e) => {
+      const cb = e.target.closest('input[type="checkbox"]');
+      if (!cb) return;
+      if (cb.checked) state.filters.relation.add(cb.value);
+      else state.filters.relation.delete(cb.value);
+      applyFilters();
+    });
+    el.filterTimeline.addEventListener('change', () => { state.filters.timeline = el.filterTimeline.value; applyFilters(); });
+    el.filterCategory.addEventListener('change', () => { state.filters.category = el.filterCategory.value; applyFilters(); });
+    el.filterEntity.addEventListener('input', () => {
+      clearTimeout(entityFilterTimer);
+      const value = el.filterEntity.value;
+      entityFilterTimer = setTimeout(() => {
+        state.filters.entity = value.trim();
+        applyFilters();
+      }, 220);
+    });
+    el.filterEntity.addEventListener('change', () => {
+      clearTimeout(entityFilterTimer);
+      state.filters.entity = el.filterEntity.value.trim();
+      applyFilters();
+    });
+    el.filterImage.addEventListener('change', () => { state.filters.image = el.filterImage.checked; applyFilters(); });
+    el.filterTime.addEventListener('change', () => { state.filters.time = el.filterTime.checked; applyFilters(); });
+    el.clearFilters.addEventListener('click', clearAllFilters);
+    el.emptyClear.addEventListener('click', clearAllFilters);
+
+    el.activeFilters.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-remove-filter]');
+      if (btn) removeFilter(btn.dataset.removeFilter);
+    });
+
+    // Stats click delegation
+    $('stats-panel').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-stat-action]');
+      if (!btn) return;
+      handleStatClick(btn.dataset.statAction, btn.dataset.value);
+    });
+
+    // Export / random
+    el.exportJson = $('export-json');
+    el.exportCsv = $('export-csv');
+    if (el.exportJson) el.exportJson.addEventListener('click', () => exportFiltered('json'));
+    if (el.exportCsv) el.exportCsv.addEventListener('click', () => exportFiltered('csv'));
+    $('random-btn').addEventListener('click', () => {
+      const pool = state.filtered.length ? state.filtered : [];
+      if (!pool.length) {
+        toast('No hay eventos en la vista actual');
+        return;
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      openEvent(pick.id, { push: true });
+    });
+
+    // Entity dialog
+    el.entitySearch.addEventListener('input', () => {
+      clearTimeout(entitySearchTimer);
+      entitySearchTimer = setTimeout(() => renderEntityList(el.entitySearch.value), 120);
+    });
+    el.entityList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-entity-id]');
+      if (!btn) return;
+      selectEntity(Number(btn.dataset.entityId));
+    });
+    el.entityDetail.addEventListener('click', handleEntityEventClick);
+
+    // Keyboard shortcut "/" focuses search
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target) && !document.querySelector('dialog[open]')) {
+        e.preventDefault();
+        el.searchInput.focus();
+        el.searchInput.select();
+        return;
+      }
+      if (e.key === 'Escape' && document.activeElement === el.searchInput && el.searchInput.value) {
+        e.preventDefault();
+        clearSearch();
+      }
+    });
+
+    // Popstate (back/forward)
+    window.addEventListener('popstate', async () => {
+      urlLock = true;
+      const params = new URLSearchParams(location.search);
+      const eventId = applyParamsToState(params);
+      syncControls();
+      if (state.query.trim()) {
+        const tokens = queryTokens(state.query.trim());
+        if (tokens.length) {
+          try {
+            await loadSearchIndex();
+            state.searchSet = buildSearchSet(tokens);
+            state.searchForQuery = state.query.trim();
+            state.activeSearchTokens = tokens;
+          } catch (err) {
+            state.searchSet = null;
+          }
+        }
+      } else {
+        state.searchSet = null;
+        state.searchForQuery = null;
+        state.activeSearchTokens = [];
+      }
+      urlLock = false;
+      applyFilters({ skipUrl: true });
+      if (eventId) openEvent(eventId, { push: false });
+      else if (el.detailDialog.open) el.detailDialog.close();
+    });
+
+    // Keep sticky offset accurate
+    const topbar = $('topbar');
+    if (topbar) {
+      const update = () => {
+        document.documentElement.style.setProperty('--sticky-top', topbar.offsetHeight + 'px');
+      };
+      update();
+      if (window.ResizeObserver) new ResizeObserver(update).observe(topbar);
+      window.addEventListener('resize', update);
+    }
+
+    // Theme preference listener when user has not chosen manually
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener && mq.addEventListener('change', (event) => {
+        try {
+          if (!localStorage.getItem('911-theme')) {
+            document.documentElement.setAttribute('data-theme', event.matches ? 'dark' : 'light');
+            updateThemeButton();
+          }
+        } catch (e) {}
+      });
+    }
+  }
+
+  function renderGlobalStats(stats) {
+    if (!stats) return;
+    const t = stats.totals;
+    const parts = [
+      `${fmtNumber(t.events)} eventos`,
+      `${fmtNumber(t.references)} referencias`,
+      `${fmtNumber(t.entities)} entidades`
+    ];
+    el.globalTotals.textContent = 'Conjunto completo: ' + parts.join(' · ');
+    if (el.aboutStats) {
+      el.aboutStats.textContent =
+        `${fmtNumber(t.events)} eventos · ${fmtNumber(t.references)} referencias · ` +
+        `${fmtNumber(t.entities)} entidades · ${fmtNumber(t.categories)} categorías · ` +
+        `${fmtNumber(t.timelines)} timelines · ${fmtNumber(t.domains)} dominios de fuente · ` +
+        `${fmtNumber(t.withImageFile)} imágenes disponibles (${fmtNumber(Math.max(0, t.withImage - t.withImageFile))} referencias de imagen sin archivo).`;
+    }
+  }
+
+  async function init() {
+    bindElements();
+    attachEvents();
+    try {
+      const [indexRes, statsRes] = await Promise.all([
+        fetch(DATA_DIR + 'index.json'),
+        fetch(DATA_DIR + 'stats.json').catch(() => null)
+      ]);
+      if (!indexRes.ok) throw new Error('No se pudo cargar data/index.json (HTTP ' + indexRes.status + ')');
+      const index = await indexRes.json();
+      state.data = index;
+      state.events = index.events.map(mapEvent);
+      state.eventById = new Map(state.events.map((e) => [e.id, e]));
+      state.allYears = Array.from(new Set(state.events.map((e) => e.start.slice(0, 4)))).sort();
+      if (statsRes && statsRes.ok) {
+        try { state.stats = await statsRes.json(); } catch (e) { state.stats = null; }
+      }
+      renderGlobalStats(state.stats);
+      populateFilterOptions();
+
+      // Populate default stats.json values for fallback / no-filter summary
+      const params = new URLSearchParams(location.search);
+      const deepEventId = applyParamsToState(params);
+      syncControls();
+
+      el.resultCount.textContent = 'Cargando cronología…';
+
+      // If a query is present in the URL, load search index before first paint.
+      if (state.query.trim()) {
+        const tokens = queryTokens(state.query.trim());
+        if (tokens.length) {
+          try {
+            await loadSearchIndex();
+            state.searchSet = buildSearchSet(tokens);
+            state.searchForQuery = state.query.trim();
+            state.activeSearchTokens = tokens;
+            state.searchLoading = false;
+          } catch (err) {
+            state.searchError = true;
+            state.searchStatus = 'No se pudo cargar el índice de búsqueda.';
+          }
+        }
+      }
+
+      applyFilters({ skipUrl: true });
+      if (deepEventId) {
+        openEvent(deepEventId, { push: false });
+      }
+      // Ensure URL canonicalized without losing deep link event
+      urlLock = false;
+      syncUrl(false);
+    } catch (err) {
+      el.resultCount.textContent = 'Error al cargar los datos';
+      el.timeline.innerHTML =
+        '<div class="empty-state"><h3>No se pudieron cargar los datos</h3>' +
+        '<p>Ejecuta <code>python3 data/build_web_data.py</code> para generar <code>web/data/</code> y sirve la carpeta <code>web/</code> por HTTP.</p></div>';
+      el.emptyState.hidden = true;
+      console.error(err);
+    }
+  }
+
+  // Expose some hooks for manual debugging / verification
+  window.__911 = { state, applyFilters, openEvent, openEntities, clearAllFilters, performSearch };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
