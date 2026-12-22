@@ -226,9 +226,17 @@
     toastTimer = setTimeout(() => el.toast.classList.remove('is-visible'), 2600);
   }
 
-  function scrollToElement(target) {
+  function scrollToElement(target, instant) {
     if (!target) return;
-    target.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+    if (instant || REDUCED_MOTION) {
+      const root = document.documentElement;
+      const prev = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      target.scrollIntoView({ behavior: 'auto', block: 'start' });
+      root.style.scrollBehavior = prev;
+      return;
+    }
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function daysInMonth(year, month) {
@@ -847,7 +855,9 @@
     const group = state.currentGroups.find((g) => g.year === year);
     if (!group) return;
     if (!group.open) toggleYear(group, true);
-    scrollToElement(group.sectionEl);
+    // Jump instantly so that lazy loading of intermediate years cannot shift
+    // the target while a smooth scroll is in progress.
+    scrollToElement(group.sectionEl, true);
   }
 
   function renderTimeline(filtered) {
