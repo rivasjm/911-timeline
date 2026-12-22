@@ -391,7 +391,8 @@ body.no-scroll { overflow: hidden; }
 }
 .check input { accent-color: var(--accent); width: 0.95rem; height: 0.95rem; }
 #filter-entity + .btn-link { margin-top: 0.4rem; display: block; }
-.active-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; padding-top: 0.75rem; }
+.active-filters { display: flex; flex-wrap: wrap; gap: 0.35rem; padding-top: 0; margin-bottom: 0.45rem; }
+.active-filters:empty { display: none; }
 .chip {
   display: inline-flex;
   align-items: center;

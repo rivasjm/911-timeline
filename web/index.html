@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-19">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-20">
   <script>
     (function () {
       try {
@@ -129,28 +129,12 @@
           <span class="filters-count" id="filters-count" aria-hidden="true"></span>
         </summary>
         <div class="filters-body">
+          <div id="active-filters" class="active-filters" aria-label="Active filters"></div>
           <div class="filters-head">
             <span class="muted small">Combine any filters</span>
             <button type="button" class="btn btn-link small" id="clear-filters">Clear all</button>
           </div>
           <form id="filter-form" autocomplete="off">
-            <fieldset>
-              <legend>Date range</legend>
-              <div class="date-range">
-                <label>From
-                  <input type="date" id="filter-from" aria-label="From date">
-                </label>
-                <label>To
-                  <input type="date" id="filter-to" aria-label="To date">
-                </label>
-              </div>
-            </fieldset>
-
-            <fieldset>
-              <legend>Date precision</legend>
-              <div id="precision-filters" class="checks"></div>
-            </fieldset>
-
             <fieldset>
               <legend>Timeline</legend>
               <label class="sr-only" for="filter-timeline">Filter by timeline</label>
@@ -181,7 +165,17 @@
               <label class="check"><input type="checkbox" id="filter-time"> With time only</label>
             </fieldset>
 
-            <div id="active-filters" class="active-filters" aria-label="Active filters"></div>
+            <fieldset>
+              <legend>Date range</legend>
+              <div class="date-range">
+                <label>From
+                  <input type="date" id="filter-from" aria-label="From date">
+                </label>
+                <label>To
+                  <input type="date" id="filter-to" aria-label="To date">
+                </label>
+              </div>
+            </fieldset>
           </form>
         </div>
       </details>
@@ -390,7 +384,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-19" defer></script>
+  <script src="assets/app.js?v=20261222-20" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->
