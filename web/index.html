@@ -64,7 +64,7 @@
     ]
   }
   </script>
-  <link rel="stylesheet" href="assets/style.css?v=20261222-12">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-13">
   <script>
     (function () {
       try {
@@ -96,6 +96,7 @@
           <button type="button" class="nav-btn" id="open-stats">Statistics</button>
           <button type="button" class="nav-btn" id="open-entities">Entities</button>
           <button type="button" class="nav-btn" id="open-about">About</button>
+          <button type="button" class="nav-btn nav-license" id="open-license" title="License information" aria-haspopup="dialog">CC BY-NC-SA 1.0</button>
         </nav>
         <div class="header-actions">
           <button type="button" class="btn btn-ghost btn-small" id="random-btn" title="Open a random event from the current view">Random</button>
@@ -121,8 +122,7 @@
   </div>
 
   <div class="wrap layout">
-    <aside class="sidebar" aria-label="Timeline filters and credits">
-      <div class="filters">
+    <aside class="filters" aria-label="Timeline filters">
       <details class="filters-details" id="filters-details" open>
         <summary>
           <span>Filters</span>
@@ -185,11 +185,6 @@
           </form>
         </div>
       </details>
-      </div>
-      <div class="sidebar-foot">
-        <p>Public-interest project based on the <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> timeline, recovered via the Internet Archive.</p>
-        <p>Content licensed <a href="https://creativecommons.org/licenses/by-nc-sa/1.0/" target="_blank" rel="license noopener noreferrer">CC BY-NC-SA 1.0</a> · <a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">GitHub</a> · <button type="button" class="btn-link inline" data-open-about>About</button></p>
-      </div>
     </aside>
 
     <main id="main">
@@ -320,6 +315,31 @@
     </div>
   </dialog>
 
+  <dialog id="license-dialog" class="dialog license-dialog" aria-labelledby="license-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <h2 id="license-title">License</h2>
+        <button type="button" class="dialog-close" id="license-close" aria-label="Close license">×</button>
+      </header>
+      <div class="about-content license-content">
+        <p class="license-badge">
+          <a href="https://creativecommons.org/licenses/by-nc-sa/1.0/" target="_blank" rel="license noopener noreferrer">
+            <img src="assets/cc-by-nc-sa-1.0.png" width="88" height="31" alt="Creative Commons BY-NC-SA license badge">
+          </a>
+        </p>
+        <h3>Creative Commons Attribution-NonCommercial-ShareAlike 1.0</h3>
+        <p>Timeline entries, texts, references and images come from the <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> Complete 9/11 Timeline and remain the work of its contributors. They are licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/1.0/" target="_blank" rel="license noopener noreferrer">CC BY-NC-SA 1.0</a>.</p>
+        <ul>
+          <li><strong>Attribution (BY)</strong>: credit History Commons and its contributors.</li>
+          <li><strong>NonCommercial (NC)</strong>: you may not use the material for commercial purposes.</li>
+          <li><strong>ShareAlike (SA)</strong>: if you remix, transform or build upon the material, you must distribute your contributions under the same license.</li>
+        </ul>
+        <p>The code in the <a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">GitHub repository</a> is released under the same license. See the full <a href="https://github.com/rivasjm/911-timeline/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE</a> file and the <a href="https://creativecommons.org/licenses/by-nc-sa/1.0/" target="_blank" rel="noopener noreferrer">Creative Commons license page</a>.</p>
+        <p>This is a non-commercial, public-interest restoration and visualization; it is not affiliated with or endorsed by History Commons.</p>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="about-dialog" class="dialog about-dialog" aria-labelledby="about-title">
     <div class="dialog-inner">
       <header class="dialog-head">
@@ -368,7 +388,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-12" defer></script>
+  <script src="assets/app.js?v=20261222-13" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->

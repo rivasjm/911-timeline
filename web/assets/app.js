@@ -1635,7 +1635,7 @@
   // ------------------------------------------------------------------
   function bindElements() {
     const ids = [
-      'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'random-btn',
+      'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'open-license', 'random-btn',
       'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
       'clear-filters', 'filter-from', 'filter-to', 'precision-filters',
       'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
@@ -1649,7 +1649,7 @@
       'detail-position', 'detail-permalink', 'detail-close',
       'entities-dialog', 'entities-close', 'entity-search', 'entity-list-status',
       'entity-list', 'entity-detail',
-      'stats-dialog', 'stats-close',
+      'stats-dialog', 'stats-close', 'license-dialog', 'license-close',
       'about-dialog', 'about-close', 'about-stats', 'toast'
     ];
     ids.forEach((id) => { el[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id); });
@@ -1702,6 +1702,9 @@
     el.statsDialog = $('stats-dialog');
     el.statsClose = $('stats-close');
     el.openStats = $('open-stats');
+    el.licenseDialog = $('license-dialog');
+    el.licenseClose = $('license-close');
+    el.openLicense = $('open-license');
     el.toast = $('toast');
     el.themeToggle = $('theme-toggle');
     el.themeIcon = $('theme-icon');
@@ -1758,6 +1761,10 @@
     if (el.openAbout) el.openAbout.addEventListener('click', () => {
       if (!el.aboutDialog.open) { el.aboutDialog.showModal(); updateBodyLock(); }
     });
+    if (el.openLicense) el.openLicense.addEventListener('click', () => {
+      if (!el.licenseDialog.open) { el.licenseDialog.showModal(); updateBodyLock(); }
+    });
+    if (el.licenseClose) el.licenseClose.addEventListener('click', () => el.licenseDialog.close());
     document.querySelectorAll('[data-open-about]').forEach((b) =>
       b.addEventListener('click', () => {
         if (!el.aboutDialog.open) { el.aboutDialog.showModal(); updateBodyLock(); }
@@ -1768,7 +1775,7 @@
     el.entityExploreLink = $('entity-explore-link');
     if (el.entityExploreLink) el.entityExploreLink.addEventListener('click', () => openEntities());
 
-    [el.detailDialog, el.entitiesDialog, el.aboutDialog, el.statsDialog].forEach((dialog) => {
+    [el.detailDialog, el.entitiesDialog, el.aboutDialog, el.statsDialog, el.licenseDialog].forEach((dialog) => {
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
       });
