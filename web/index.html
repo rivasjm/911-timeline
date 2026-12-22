@@ -24,7 +24,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#8b1e1e">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="assets/style.css?v=20261222-7">
+  <link rel="stylesheet" href="assets/style.css?v=20261222-8">
   <script>
     (function () {
       try {
@@ -41,13 +41,16 @@
   <div class="topbar" id="topbar">
     <header class="site-header">
       <div class="wrap header-inner">
-        <a class="brand" href="./" aria-label="911 Timeline, home">
-          <span class="brand-mark" aria-hidden="true">9/11</span>
-          <span class="brand-text">
-            <strong>911 Timeline</strong>
-            <small>Documented chronology</small>
-          </span>
-        </a>
+        <div class="brand">
+          <a class="brand-link" href="./" aria-label="911 Timeline, home">
+            <span class="brand-mark" aria-hidden="true">9/11</span>
+            <span class="brand-text">
+              <strong>911 Timeline</strong>
+              <small>Documented chronology</small>
+            </span>
+          </a>
+          <span class="brand-credit">by <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a></span>
+        </div>
         <nav class="main-nav" aria-label="Main sections">
           <a href="#timeline-section">Timeline</a>
           <button type="button" class="nav-btn" id="open-stats">Statistics</button>
@@ -321,7 +324,7 @@
     </div>
   </noscript>
 
-  <script src="assets/app.js?v=20261222-7" defer></script>
+  <script src="assets/app.js?v=20261222-8" defer></script>
   <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d2ccb3349704023a7e9ec6674eca349"}'></script>
   <!-- End Cloudflare Web Analytics -->

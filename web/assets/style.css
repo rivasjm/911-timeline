@@ -151,14 +151,29 @@ body.no-scroll { overflow: hidden; }
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 0 0 auto;
+}
+.brand-link {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
   color: var(--ink);
   text-decoration: none;
-  flex: 0 0 auto;
 }
-.brand:hover { color: var(--ink); }
+.brand-link:hover { color: var(--ink); }
+.brand-credit {
+  border-left: 1px solid var(--border);
+  padding-left: 0.85rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.brand-credit a { color: var(--accent-2); text-decoration: none; }
+.brand-credit a:hover { text-decoration: underline; color: var(--accent); }
 .brand-mark {
   display: grid;
   place-items: center;
