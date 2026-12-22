@@ -63,6 +63,7 @@
     shardCache: new Map(),
     allYears: [],
     currentGroups: [],
+    yearJump: null,
     entityNameToId: new Map(),
     entityNameLowerToId: new Map(),
     normalizedEntityNames: null
@@ -851,19 +852,38 @@
     }
   }
 
+  function getStickyChromeHeight() {
+    const topbar = $('topbar');
+    const yearNav = $('year-nav');
+    return (topbar ? topbar.offsetHeight : 0) + (yearNav && !yearNav.hidden ? yearNav.offsetHeight : 0);
+  }
+
   function openYear(year) {
     const group = state.currentGroups.find((g) => g.year === year);
     if (!group) return;
     if (!group.open) toggleYear(group, true);
     // Jump instantly so that lazy loading of intermediate years cannot shift
-    // the target while a smooth scroll is in progress.
+    // the target while a smooth scroll is in progress, and pin the section
+    // while any remaining layout work settles.
+    const jump = { group, until: performance.now() + 700 };
+    state.yearJump = jump;
     scrollToElement(group.sectionEl, true);
+    const pin = () => {
+      if (state.yearJump !== jump) return;
+      const desired = parseFloat(getComputedStyle(group.sectionEl).scrollMarginTop) || 0;
+      const current = group.sectionEl.getBoundingClientRect().top;
+      if (Math.abs(current - desired) > 1) scrollToElement(group.sectionEl, true);
+      if (performance.now() < jump.until) requestAnimationFrame(pin);
+      else state.yearJump = null;
+    };
+    requestAnimationFrame(pin);
   }
 
   function renderTimeline(filtered) {
     el.timeline.innerHTML = '';
     if (sentinelObserver) sentinelObserver.disconnect();
     state.currentGroups = [];
+    state.yearJump = null;
     const { map, maxCount } = buildYearGroups(filtered);
     const years = Array.from(map.keys()).sort();
 
@@ -947,8 +967,13 @@
     if (!sentinelObserver) {
       sentinelObserver = new IntersectionObserver(
         (entries) => {
+          if (state.yearJump) return;
+          const topLimit = getStickyChromeHeight();
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
+            // Do not expand a previous year whose sentinel is hidden above or
+            // behind the sticky header: that would push the current view down.
+            if (entry.boundingClientRect.top < topLimit) continue;
             const group = sentinelGroups.get(entry.target);
             if (group && group.open && group.next < group.events.length) {
               ensureGroupChunk(group, CHUNK_MORE);
