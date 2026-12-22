@@ -55,7 +55,7 @@ Para probar la subruta de GitHub Pages (`/911-timeline/`), sirve una carpeta que
 contenga un enlace `911-timeline -> web/` y abre
 `http://localhost:8000/911-timeline/`.
 
-La web es 100 % estática (sin backend, sin CDN, sin trackers), en español, con
+La web es 100 % estática (sin backend, sin CDN, sin trackers), en inglés, con
 timeline interactiva, búsqueda full-text en cliente, filtros combinables
 reflejados en la URL, detalle con anteriores/siguientes, estadísticas,
 explorador de entidades, exportación JSON/CSV, modo claro/oscuro y

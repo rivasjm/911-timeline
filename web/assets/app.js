@@ -1,29 +1,29 @@
-/* 911 Timeline — aplicación estática en JavaScript (sin dependencias) */
+/* 911 Timeline — static JavaScript application (no dependencies) */
 (function () {
   'use strict';
 
   const DATA_DIR = 'data/';
   const PRECISION_CODES = ['day', 'month', 'year', 'decade'];
   const RELATION_CODES = ['exact', 'between', 'before', 'after', 'circa'];
-  const PRECISION_LABELS = { day: 'Día', month: 'Mes', year: 'Año', decade: 'Década' };
+  const PRECISION_LABELS = { day: 'Day', month: 'Month', year: 'Year', decade: 'Decade' };
   const RELATION_LABELS = {
-    exact: 'Exacta',
-    between: 'Entre fechas',
-    before: 'Antes de',
-    after: 'Después de',
-    circa: 'Aproximada'
+    exact: 'Exact',
+    between: 'Between',
+    before: 'Before',
+    after: 'After',
+    circa: 'Circa'
   };
-  const MONTHS_ES = [
-    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-    'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'
+  const MONTHS_EN = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
   ];
   const MONTHS_SHORT = [
-    'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-    'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
   ];
   const CHUNK_FIRST = 24;
   const CHUNK_MORE = 60;
-  const NUMBER_FMT = new Intl.NumberFormat('es-ES');
+  const NUMBER_FMT = new Intl.NumberFormat('en-US');
   const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const state = {
@@ -149,13 +149,13 @@
   function pointLabel(iso, pIdx, short) {
     const parts = parseIsoParts(iso);
     if (!parts) return iso || '';
-    if (pIdx === 3) return 'años ' + Math.floor(parts.y / 10) * 10;
+    if (pIdx === 3) return Math.floor(parts.y / 10) * 10 + 's';
     if (pIdx === 2 || !parts.m) return String(parts.y);
-    const month = short ? MONTHS_SHORT[parts.m - 1] : MONTHS_ES[parts.m - 1];
+    const month = short ? MONTHS_SHORT[parts.m - 1] : MONTHS_EN[parts.m - 1];
     if (pIdx === 0 && parts.d) {
-      return short ? `${parts.d} ${month} ${parts.y}` : `${parts.d} de ${month} de ${parts.y}`;
+      return short ? `${month} ${parts.d}, ${parts.y}` : `${MONTHS_EN[parts.m - 1]} ${parts.d}, ${parts.y}`;
     }
-    return short ? `${month} ${parts.y}` : `${month} de ${parts.y}`;
+    return `${month} ${parts.y}`;
   }
 
   function formatNormalizedDate(ev, opts) {
@@ -168,13 +168,13 @@
     const end = pointLabel(ev.end, p, short);
     let text;
     if (rel === 1 && end !== start) {
-      text = `entre ${start} y ${end}`;
+      text = `between ${start} and ${end}`;
     } else if (rel === 2) {
-      text = `antes de ${start}`;
+      text = `before ${start}`;
     } else if (rel === 3) {
-      text = `después de ${start}`;
+      text = `after ${start}`;
     } else if (rel === 4) {
-      text = `hacia ${start}`;
+      text = `circa ${start}`;
     } else if (end !== start) {
       text = `${start} – ${end}`;
     } else {
@@ -191,7 +191,7 @@
     if (!parts || !parts.m || !parts.d) return '';
     const dt = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
     try {
-      const fmt = new Intl.DateTimeFormat('es-ES', {
+      const fmt = new Intl.DateTimeFormat('en-US', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
@@ -200,7 +200,7 @@
       const s = fmt.format(dt);
       return s.charAt(0).toUpperCase() + s.slice(1);
     } catch (e) {
-      return `${parts.d} de ${MONTHS_ES[parts.m - 1]}`;
+      return `${MONTHS_EN[parts.m - 1]} ${parts.d}`;
     }
   }
 
@@ -210,12 +210,12 @@
     if (ev.p <= 1 && parts && parts.m) {
       return {
         key: `${year}-${String(parts.m).padStart(2, '0')}`,
-        label: `${MONTHS_ES[parts.m - 1]} de ${year}`
+        label: `${MONTHS_EN[parts.m - 1]} ${year}`
       };
     }
     return {
       key: `${year}-00`,
-      label: ev.p === 3 ? `Aproximación por década (${year})` : `Durante el año ${year}`
+      label: ev.p === 3 ? `Decade approximation (${year})` : `During ${year}`
     };
   }
 
@@ -413,18 +413,18 @@
       state.searchSet = null;
       state.searchForQuery = null;
       state.activeSearchTokens = [];
-      state.searchStatus = 'Escribe al menos 2 letras (o un número) para buscar.';
+      state.searchStatus = 'Type at least 2 letters (or a number) to search.';
       state.searchLoading = false;
       return;
     }
     state.searchLoading = true;
-    setSearchStatus('Cargando índice de búsqueda…');
+    setSearchStatus('Loading search index…');
     try {
       await loadSearchIndex();
     } catch (err) {
       state.searchLoading = false;
       state.searchError = true;
-      state.searchStatus = 'No se pudo cargar el índice de búsqueda.';
+      state.searchStatus = 'Could not load the search index.';
       setSearchStatus(state.searchStatus);
       if (!options || !options.skipApply) applyFilters();
       return;
@@ -435,7 +435,7 @@
     state.searchForQuery = q;
     state.activeSearchTokens = tokens;
     state.searchLoading = false;
-    state.searchStatus = `${fmtNumber(set.size)} resultado${set.size === 1 ? '' : 's'} para «${q}»`;
+    state.searchStatus = `${fmtNumber(set.size)} result${set.size === 1 ? '' : 's'} for “${q}”`;
     setSearchStatus(state.searchStatus);
     if (!options || !options.skipApply) applyFilters();
   }
@@ -454,12 +454,12 @@
     }
     if (state.searchLoading) {
       el.queryHighlight.hidden = false;
-      el.queryHighlight.textContent = 'Cargando índice de búsqueda…';
+      el.queryHighlight.textContent = 'Loading search index…';
       return;
     }
     if (state.searchError) {
       el.queryHighlight.hidden = false;
-      el.queryHighlight.textContent = 'No se pudo cargar el índice de búsqueda.';
+      el.queryHighlight.textContent = 'Could not load the search index.';
       return;
     }
     if (state.searchForQuery !== q) {
@@ -469,9 +469,9 @@
     el.queryHighlight.hidden = false;
     const tok = tokens.length ? ` (${tokens.map((t) => escapeHtml(t)).join(', ')})` : '';
     el.queryHighlight.innerHTML =
-      `Búsqueda de texto completo: <strong>«${escapeHtml(q)}»</strong>${tok}. ` +
-      'Se resaltan las coincidencias en títulos y extractos; abre un evento para ver el cuerpo completo. ' +
-      '<button type="button" class="btn-link" id="query-clear">Limpiar búsqueda</button>';
+      `Full-text search: <strong>“${escapeHtml(q)}”</strong>${tok}. ` +
+      'Matches are highlighted in titles and excerpts; open an event to see the full body. ' +
+      '<button type="button" class="btn-link" id="query-clear">Clear search</button>';
     const btn = $('query-clear');
     if (btn) btn.addEventListener('click', clearSearch);
   }
@@ -596,11 +596,11 @@
     const hasQuery = !!state.query.trim();
     if (el.searchClear) el.searchClear.hidden = !el.searchInput.value;
     if (hasQuery) {
-      if (state.searchLoading) setSearchStatus('Cargando índice de búsqueda…');
-      else if (state.searchError) setSearchStatus(state.searchError ? 'No se pudo cargar el índice' : '');
+      if (state.searchLoading) setSearchStatus('Loading search index…');
+      else if (state.searchError) setSearchStatus(state.searchError ? 'Could not load the index' : '');
       else if (state.searchForQuery === state.query.trim() && state.searchSet) {
         const n = state.searchSet.size;
-        setSearchStatus(`${fmtNumber(n)} resultado${n === 1 ? '' : 's'} para «${state.query.trim()}»`);
+        setSearchStatus(`${fmtNumber(n)} result${n === 1 ? '' : 's'} for “${state.query.trim()}”`);
       } else if (state.searchStatus) setSearchStatus(state.searchStatus);
     } else {
       setSearchStatus('');
@@ -612,12 +612,12 @@
     const total = state.events.length;
     const f = state.filters;
     const active = countActiveFilters();
-    let text = `Mostrando ${fmtNumber(n)} de ${fmtNumber(total)} eventos`;
-    if (active) text += ` · ${active} filtro${active === 1 ? '' : 's'} activo${active === 1 ? '' : 's'}`;
+    let text = `Showing ${fmtNumber(n)} of ${fmtNumber(total)} events`;
+    if (active) text += ` · ${active} filter${active === 1 ? '' : 's'} active`;
     if (state.searchForQuery === state.query.trim() && state.query.trim() && state.searchSet) {
-      text += ` · búsqueda «${state.query.trim()}»`;
+      text += ` · search “${state.query.trim()}”`;
     } else if (state.searchLoading) {
-      text += ' · cargando búsqueda…';
+      text += ' · loading search…';
     }
     el.resultCount.textContent = text;
     const noResults = n === 0 && !state.searchLoading;
@@ -658,7 +658,7 @@
     rBoxes.forEach((cb) => { cb.checked = f.relation.has(cb.value); });
     if (el.filtersCount) {
       const n = countActiveFilters();
-      el.filtersCount.textContent = n ? `${n} activo${n === 1 ? '' : 's'}` : '';
+      el.filtersCount.textContent = n ? `${n} active` : '';
     }
   }
 
@@ -668,23 +668,23 @@
     const add = (label, removeAction) => {
       chips.push(
         `<span class="chip"><span>${escapeHtml(label)}</span>` +
-        `<button type="button" data-remove-filter="${escapeAttr(removeAction)}" aria-label="Quitar filtro: ${escapeAttr(label)}">×</button></span>`
+        `<button type="button" data-remove-filter="${escapeAttr(removeAction)}" aria-label="Remove filter: ${escapeAttr(label)}">×</button></span>`
       );
     };
     if (f.from || f.to) {
       const label = f.from && f.to
         ? `${f.from} → ${f.to}`
-        : f.from ? `Desde ${f.from}` : `Hasta ${f.to}`;
+        : f.from ? `From ${f.from}` : `Until ${f.to}`;
       add(label, 'dates');
     }
-    if (f.precision.size) add('Precisión: ' + Array.from(f.precision).map((x) => PRECISION_LABELS[x]).join(', '), 'precision');
-    if (f.relation.size) add('Relación: ' + Array.from(f.relation).map((x) => RELATION_LABELS[x]).join(', '), 'relation');
+    if (f.precision.size) add('Precision: ' + Array.from(f.precision).map((x) => PRECISION_LABELS[x]).join(', '), 'precision');
+    if (f.relation.size) add('Relation: ' + Array.from(f.relation).map((x) => RELATION_LABELS[x]).join(', '), 'relation');
     if (f.timeline) add('Timeline: ' + f.timeline, 'timeline');
-    if (f.category) add('Categoría: ' + f.category, 'category');
-    if (f.entity) add('Entidad: ' + f.entity, 'entity');
-    if (f.domain) add('Fuente: ' + f.domain, 'domain');
-    if (f.image) add('Solo con imagen', 'image');
-    if (f.time) add('Solo con hora', 'time');
+    if (f.category) add('Category: ' + f.category, 'category');
+    if (f.entity) add('Entity: ' + f.entity, 'entity');
+    if (f.domain) add('Source: ' + f.domain, 'domain');
+    if (f.image) add('With image only', 'image');
+    if (f.time) add('With time only', 'time');
     el.activeFilters.innerHTML = chips.join('');
   }
 
@@ -758,18 +758,18 @@
     const badges = [];
     if (ev.p !== 0) badges.push(`<span class="badge badge-precision">${PRECISION_LABELS[pCode]}</span>`);
     if (ev.r !== 0) badges.push(`<span class="badge">${RELATION_LABELS[rCode]}</span>`);
-    if (ev.inferred) badges.push('<span class="badge badge-warn" title="Fecha inferida a partir de eventos vecinos">Fecha inferida</span>');
-    if (ev.time) badges.push(`<span class="badge badge-time" title="Hora en el título original">${escapeHtml(ev.time.slice(0, 5))}</span>`);
+    if (ev.inferred) badges.push('<span class="badge badge-warn" title="Inferred date from neighbouring events">Inferred date</span>');
+    if (ev.time) badges.push(`<span class="badge badge-time" title="Time in the original title">${escapeHtml(ev.time.slice(0, 5))}</span>`);
 
     let thumb = '';
     if (ev.img) {
       if (ev.imgOk) {
-        thumb = `<a class="event-thumb" href="${escapeAttr(href)}" aria-label="Abrir evento" tabindex="-1">` +
+        thumb = `<a class="event-thumb" href="${escapeAttr(href)}" aria-label="Open event" tabindex="-1">` +
           `<img src="${imgUrl(ev.img)}" alt="" loading="lazy" decoding="async" data-fallback>` +
           '</a>';
       } else {
-        thumb = `<a class="event-thumb is-broken" href="${escapeAttr(href)}" aria-label="Abrir evento; imagen no disponible" tabindex="-1">` +
-          '<span class="thumb-missing">Imagen no disponible</span></a>';
+        thumb = `<a class="event-thumb is-broken" href="${escapeAttr(href)}" aria-label="Open event; image unavailable" tabindex="-1">` +
+          '<span class="thumb-missing">Image unavailable</span></a>';
       }
     }
     const kicker = ev.categories.length
@@ -840,7 +840,7 @@
       group.loadBtn.hidden = false;
       group.sentinelEl.hidden = false;
       group.loadBtn.dataset.remaining = String(remaining);
-      group.loadBtn.textContent = `Cargar más eventos (quedan ${fmtNumber(remaining)})`;
+      group.loadBtn.textContent = `Load more events (${fmtNumber(remaining)} remaining)`;
       if (sentinelObserver && group.open) sentinelObserver.observe(group.sentinelEl);
     }
   }
@@ -884,7 +884,7 @@
       btn.type = 'button';
       btn.dataset.year = year;
       btn.textContent = year;
-      btn.title = `Ir al año ${year} (${fmtNumber(map.get(year).length)} eventos)`;
+      btn.title = `Go to year ${year} (${fmtNumber(map.get(year).length)} events)`;
       navFrag.appendChild(btn);
     });
     el.yearNav.appendChild(navFrag);
@@ -908,7 +908,7 @@
       headerBtn.innerHTML =
         '<span class="year-chevron" aria-hidden="true">▾</span>' +
         `<span class="year-label">${escapeHtml(year)}</span>` +
-        `<span class="year-count">${fmtNumber(count)} evento${count === 1 ? '' : 's'}</span>` +
+        `<span class="year-count">${fmtNumber(count)} event${count === 1 ? '' : 's'}</span>` +
         `<span class="year-bar" aria-hidden="true"><span style="width:${pct}%"></span></span>`;
 
       const contentEl = document.createElement('div');
@@ -983,10 +983,10 @@
     const inferred = filtered.reduce((acc, ev) => acc + (ev.inferred ? 1 : 0), 0);
     const yearSet = new Set(filtered.map((ev) => ev.start.slice(0, 4)));
     el.metricRow.innerHTML = [
-      ['Eventos', fmtNumber(n), `de ${fmtNumber(state.events.length)} · ${fmtNumber(yearSet.size)} años`],
-      ['Con imagen', fmtNumber(withImage), 'imagen disponible'],
-      ['Con hora', fmtNumber(withTime), 'hora en el título'],
-      ['Fechas inferidas', fmtNumber(inferred), 'sin fecha explícita']
+      ['Events', fmtNumber(n), `of ${fmtNumber(state.events.length)} · ${fmtNumber(yearSet.size)} years`],
+      ['With image', fmtNumber(withImage), 'image available'],
+      ['With time', fmtNumber(withTime), 'time in title'],
+      ['Inferred dates', fmtNumber(inferred), 'no explicit date']
     ].map(([label, value, sub]) =>
       `<div class="metric"><span class="value">${value}</span><span class="label">${label}</span>` +
       `<span class="hint">${sub}</span></div>`
@@ -1007,7 +1007,7 @@
       const h = count ? Math.max(2, Math.round(Math.sqrt(count / maxYear) * 100)) : 2;
       const active = activeYear === year;
       return `<button type="button" class="bar-btn${active ? ' is-active' : ''}" data-stat-action="year" data-value="${year}" ` +
-        `aria-pressed="${active}" aria-label="${year}: ${fmtNumber(count)} eventos. Filtrar por año" title="${year}: ${fmtNumber(count)} eventos">` +
+        `aria-pressed="${active}" aria-label="${year}: ${fmtNumber(count)} events. Filter by year" title="${year}: ${fmtNumber(count)} events">` +
         `<span class="bar-count">${count ? fmtNumber(count) : ''}</span>` +
         `<span class="bar-fill${count ? '' : ' is-zero'}" style="height:${h}px"></span>` +
         `<span class="bar-label">${year}</span></button>`;
@@ -1040,10 +1040,10 @@
       }
     }
     const maxMonth = Math.max(1, ...Array.from(monthCounts.values()));
-    el.monthChartTitle.textContent = focusYear ? `Meses de ${focusYear}` : 'Meses';
+    el.monthChartTitle.textContent = focusYear ? `Months of ${focusYear}` : 'Months';
     el.monthChartNote.textContent = focusYear
-      ? 'Solo se asignan a meses los eventos con precisión de día o mes; los de año o década se agrupan en «Durante el año». Haz clic en un mes para filtrarlo.'
-      : 'No hay eventos para mostrar por mes.';
+      ? 'Only events with day or month precision are assigned to months; year and decade events are grouped under “During the year”. Click a month to filter by it.'
+      : 'No events to show by month.';
     if (focusYear) {
       el.monthChart.innerHTML = MONTHS_SHORT.map((name, i) => {
         const mm = String(i + 1).padStart(2, '0');
@@ -1054,7 +1054,7 @@
         const toKey = `${key}-${String(daysInMonth(Number(focusYear), i + 1)).padStart(2, '0')}`;
         const active = f.from === fromKey && f.to === toKey;
         return `<button type="button" class="bar-btn${active ? ' is-active' : ''}" data-stat-action="month" data-value="${key}" ` +
-          `aria-pressed="${active}" aria-label="${MONTHS_ES[i]} de ${focusYear}: ${fmtNumber(count)} eventos. Filtrar por mes" title="${MONTHS_ES[i]} de ${focusYear}: ${fmtNumber(count)} eventos">` +
+          `aria-pressed="${active}" aria-label="${MONTHS_EN[i]} ${focusYear}: ${fmtNumber(count)} events. Filter by month" title="${MONTHS_EN[i]} ${focusYear}: ${fmtNumber(count)} events">` +
           `<span class="bar-count">${count ? fmtNumber(count) : ''}</span>` +
           `<span class="bar-fill${count ? '' : ' is-zero'}" style="height:${h}px"></span>` +
           `<span class="bar-label">${name}</span></button>`;
@@ -1076,7 +1076,7 @@
       const count = pCounts[i];
       const active = activeP === code;
       return `<button type="button" class="hbar${active ? ' is-active' : ''}" data-stat-action="precision" data-value="${code}" ` +
-        `aria-pressed="${active}" aria-label="Precisión ${PRECISION_LABELS[code]}: ${fmtNumber(count)} eventos. Filtrar">` +
+        `aria-pressed="${active}" aria-label="Precision ${PRECISION_LABELS[code]}: ${fmtNumber(count)} events. Filter">` +
         `<span>${PRECISION_LABELS[code]}</span>` +
         `<span class="hbar-track"><span class="hbar-fill" style="width:${Math.round((count / maxP) * 100)}%"></span></span>` +
         `<span class="hbar-n">${fmtNumber(count)}</span></button>`;
@@ -1087,7 +1087,7 @@
       const count = rCounts[i];
       const active = activeR === code;
       return `<button type="button" class="hbar${active ? ' is-active' : ''}" data-stat-action="relation" data-value="${code}" ` +
-        `aria-pressed="${active}" aria-label="Relación ${RELATION_LABELS[code]}: ${fmtNumber(count)} eventos. Filtrar">` +
+        `aria-pressed="${active}" aria-label="Relation ${RELATION_LABELS[code]}: ${fmtNumber(count)} events. Filter">` +
         `<span>${RELATION_LABELS[code]}</span>` +
         `<span class="hbar-track"><span class="hbar-fill" style="width:${Math.round((count / maxR) * 100)}%"></span></span>` +
         `<span class="hbar-n">${fmtNumber(count)}</span></button>`;
@@ -1110,12 +1110,12 @@
         .slice(0, limit);
 
     function listHTML(items, names, action, activeValue) {
-      if (!items.length) return '<li class="muted">Sin datos</li>';
+      if (!items.length) return '<li class="muted">No data</li>';
       return items.map(([id, count]) => {
         const name = names[id];
         const active = activeValue && activeValue === name;
         return `<li><button type="button" class="${active ? 'is-active' : ''}" data-stat-action="${action}" data-value="${escapeAttr(name)}" ` +
-          `aria-pressed="${active}" title="${escapeAttr(name)}: ${fmtNumber(count)} eventos">${escapeHtml(name)}</button>` +
+          `aria-pressed="${active}" title="${escapeAttr(name)}: ${fmtNumber(count)} events">${escapeHtml(name)}</button>` +
           `<span class="n">${fmtNumber(count)}</span></li>`;
       }).join('');
     }
@@ -1189,7 +1189,7 @@
 
   function renderDetailLoading() {
     el.detailContent.innerHTML =
-      '<p class="muted">Cargando evento…</p>';
+      '<p class="muted">Loading event…</p>';
   }
 
   function linkifyReference(ref) {
@@ -1212,14 +1212,14 @@
     const pCode = PRECISION_CODES[ev.p];
     const rCode = RELATION_CODES[ev.r];
     const badges = [
-      `<span class="badge badge-precision">Precisión: ${PRECISION_LABELS[pCode]}</span>`,
-      `<span class="badge">Relación: ${RELATION_LABELS[rCode]}</span>`,
-      `<span class="badge">Confianza: ${Math.round((ev.confidence || 0) * 100)} %</span>`
+      `<span class="badge badge-precision">Precision: ${PRECISION_LABELS[pCode]}</span>`,
+      `<span class="badge">Relation: ${RELATION_LABELS[rCode]}</span>`,
+      `<span class="badge">Confidence: ${Math.round((ev.confidence || 0) * 100)}%</span>`
     ];
     if (ev.inferred) {
-      badges.push('<span class="badge badge-warn">Fecha inferida (el título no contenía una fecha explícita)</span>');
+      badges.push('<span class="badge badge-warn">Inferred date (the title contained no explicit date)</span>');
     }
-    if (ev.time) badges.push(`<span class="badge badge-time">Hora: ${escapeHtml(ev.time.slice(0, 5))}</span>`);
+    if (ev.time) badges.push(`<span class="badge badge-time">Time: ${escapeHtml(ev.time.slice(0, 5))}</span>`);
 
     let imageHtml = '';
     const img = shardData.image;
@@ -1231,7 +1231,7 @@
           '</figure></div>';
       } else {
         imageHtml = '<div class="detail-image"><div class="detail-image-missing">' +
-          `Imagen referenciada no disponible en el archivo descargado (<code>${escapeHtml(img.src || '')}</code>).` +
+          `Referenced image not available in the downloaded archive (<code>${escapeHtml(img.src || '')}</code>).` +
           (img.caption ? `<br>${escapeHtml(img.caption)}` : '') +
           '</div></div>';
       }
@@ -1243,7 +1243,7 @@
         const name = namesArr[id];
         return `<button type="button" class="tag-btn${type === 'entity' ? ' tag-entity' : ''}" ` +
           `data-tag-type="${type}" data-tag-value="${escapeAttr(name)}" ` +
-          `title="Filtrar por ${type === 'entity' ? 'entidad' : type === 'category' ? 'categoría' : 'timeline'}">` +
+          `title="Filter by ${type === 'entity' ? 'entity' : type === 'category' ? 'category' : 'timeline'}">` +
           `${escapeHtml(name)}</button>`;
       }).join('');
       return `<section class="detail-section"><h3>${title}</h3><div class="tag-list">${btns}</div></section>`;
@@ -1252,7 +1252,7 @@
     const refs = shardData.references || [];
     const refsHtml = refs.length
       ? `<ol class="ref-list">${refs.map((r) => `<li>${linkifyReference(r)}</li>`).join('')}</ol>`
-      : '<p class="muted small">Sin referencias.</p>';
+      : '<p class="muted small">No references.</p>';
 
     const shareUrl = location.origin + location.pathname + eventHref(ev.id);
     const bodyHTML = String(shardData.body || '')
@@ -1260,22 +1260,22 @@
       .map((p) => p.trim())
       .filter(Boolean)
       .map((p) => `<p>${highlightHTML(p, tokens)}</p>`)
-      .join('') || '<p class="muted">Sin texto.</p>';
+      .join('') || '<p class="muted">No text.</p>';
 
     return (
       `<h2 id="detail-title">${escapeHtml(ev.title)}</h2>` +
       '<div class="detail-dates">' +
         `<span class="detail-date-normalized">${escapeHtml(dateNorm)}</span>` +
-        (ev.dateText ? `<span class="detail-date-original">Fecha original: ${escapeHtml(ev.dateText)}</span>` : '') +
+        (ev.dateText ? `<span class="detail-date-original">Original date: ${escapeHtml(ev.dateText)}</span>` : '') +
       '</div>' +
       `<div class="detail-badges">${badges.join('')}</div>` +
       imageHtml +
       `<div class="detail-body">${bodyHTML}</div>` +
-      tagSection('Entidades', ev.entities, names.entities, 'entity') +
-      tagSection('Categorías', ev.categories, names.categories, 'category') +
+      tagSection('Entities', ev.entities, names.entities, 'entity') +
+      tagSection('Categories', ev.categories, names.categories, 'category') +
       tagSection('Timelines', ev.timelines, names.timelines, 'timeline') +
-      `<section class="detail-section"><h3>Referencias (${refs.length})</h3>${refsHtml}</section>` +
-      `<div class="share-url">Enlace permanente: <a href="${escapeAttr(eventHref(ev.id))}" id="detail-permalink-link">${escapeHtml(shareUrl)}</a></div>`
+      `<section class="detail-section"><h3>References (${refs.length})</h3>${refsHtml}</section>` +
+      `<div class="share-url">Permalink: <a href="${escapeAttr(eventHref(ev.id))}" id="detail-permalink-link">${escapeHtml(shareUrl)}</a></div>`
     );
   }
 
@@ -1285,7 +1285,7 @@
     el.detailPrev.disabled = idx <= 0;
     el.detailNext.disabled = idx < 0 || idx >= ctx.length - 1;
     if (idx >= 0) {
-      const label = state.detailContextIsFiltered ? 'vista filtrada' : 'todos los eventos';
+      const label = state.detailContextIsFiltered ? 'filtered view' : 'all events';
       el.detailPosition.textContent = `${fmtNumber(idx + 1)} / ${fmtNumber(ctx.length)} · ${label}`;
     } else {
       el.detailPosition.textContent = '';
@@ -1296,7 +1296,7 @@
     const opts = options || {};
     const ev = state.eventById.get(id);
     if (!ev) {
-      toast('Evento no encontrado');
+      toast('Event not found');
       return;
     }
     const wasOpen = state.detailId != null;
@@ -1324,15 +1324,15 @@
       .then((shard) => {
         if (token !== state.dialogCleanupToken || state.detailId !== id) return;
         const shardData = shard[ev.id];
-        if (!shardData) throw new Error('Evento ausente del shard');
+        if (!shardData) throw new Error('Event missing from shard');
         el.detailContent.innerHTML = buildDetailHTML(ev, shardData);
       })
       .catch((err) => {
         if (token !== state.dialogCleanupToken) return;
         el.detailContent.innerHTML =
           `<h2 id="detail-title">${escapeHtml(ev.title)}</h2>` +
-          '<p class="muted">No se pudo cargar el cuerpo completo del evento. ' +
-          'Comprueba que el pipeline de datos se haya ejecutado (<code>python3 data/build_web_data.py</code>).</p>';
+          '<p class="muted">Could not load the full body of this event. ' +
+          'Check that the data pipeline has been run (<code>python3 data/build_web_data.py</code>).</p>';
       });
   }
 
@@ -1387,16 +1387,16 @@
     const limit = 100;
     const shown = matches.slice(0, limit);
     el.entityListStatus.textContent = q
-      ? `${fmtNumber(matches.length)} entidad${matches.length === 1 ? '' : 'es'}` +
-        (matches.length > limit ? ` (mostrando ${limit})` : '')
-      : `${fmtNumber(state.entityStats.length)} entidades ordenadas por nº de eventos`;
+      ? `${fmtNumber(matches.length)} ${matches.length === 1 ? 'entity' : 'entities'}` +
+        (matches.length > limit ? ` (showing ${limit})` : '')
+      : `${fmtNumber(state.entityStats.length)} entities sorted by number of events`;
     el.entityList.innerHTML = shown.map((e) =>
       `<button type="button" class="entity-item${e.id === state.entitySelectedId ? ' is-active' : ''}" ` +
-      `data-entity-id="${e.id}" title="${escapeAttr(e.name)}: ${fmtNumber(e.count)} eventos">` +
+      `data-entity-id="${e.id}" title="${escapeAttr(e.name)}: ${fmtNumber(e.count)} events">` +
       `<span>${escapeHtml(e.name)}</span><span class="n">${fmtNumber(e.count)}</span></button>`
     ).join('');
     if (!shown.length) {
-      el.entityList.innerHTML = '<p class="muted small">Sin coincidencias.</p>';
+      el.entityList.innerHTML = '<p class="muted small">No matches.</p>';
     }
   }
 
@@ -1436,16 +1436,16 @@
     const relatedHtml = topRelated.length
       ? topRelated.map(([id, n]) =>
           `<button type="button" class="related-btn" data-related-entity="${id}" ` +
-          `title="${escapeAttr(state.data.entities[id])}: ${fmtNumber(n)} eventos en común con ${escapeAttr(name)}">` +
+          `title="${escapeAttr(state.data.entities[id])}: ${fmtNumber(n)} shared events with ${escapeAttr(name)}">` +
           `${escapeHtml(state.data.entities[id])}<b>${fmtNumber(n)}</b></button>`
         ).join('')
-      : '<p class="muted small">Sin entidades relacionadas.</p>';
+      : '<p class="muted small">No related entities.</p>';
     const catHtml = topCats.length
       ? topCats.map(([id, n]) =>
           `<button type="button" class="related-btn" data-related-category="${escapeAttr(state.data.categories[id])}" ` +
-          `title="Filtrar por categoría">${escapeHtml(state.data.categories[id])}<b>${fmtNumber(n)}</b></button>`
+          `title="Filter by category">${escapeHtml(state.data.categories[id])}<b>${fmtNumber(n)}</b></button>`
         ).join('')
-      : '<p class="muted small">Sin categorías.</p>';
+      : '<p class="muted small">No categories.</p>';
     const eventsHtml = shown.map((ev) => {
       const date = formatNormalizedDate(ev, { short: true, withTime: false });
       return `<button type="button" class="entity-event" data-entity-event="${escapeAttr(ev.id)}" title="${escapeAttr(ev.title)}">` +
@@ -1453,17 +1453,17 @@
     }).join('');
     el.entityDetail.innerHTML =
       `<h3>${escapeHtml(name)}</h3>` +
-      `<p class="muted small">${fmtNumber(events.length)} evento${events.length === 1 ? '' : 's'} · entidad nº ${entityId + 1} del índice</p>` +
+      `<p class="muted small">${fmtNumber(events.length)} event${events.length === 1 ? '' : 's'} · entity #${entityId + 1} in the index</p>` +
       '<div class="entity-actions">' +
-        `<button type="button" class="btn btn-small" data-entity-filter="${escapeAttr(name)}">Filtrar cronología por esta entidad</button>` +
+        `<button type="button" class="btn btn-small" data-entity-filter="${escapeAttr(name)}">Filter timeline by this entity</button>` +
       '</div>' +
-      `<h4>Entidades relacionadas (eventos compartidos)</h4><div class="related-list">${relatedHtml}</div>` +
-      `<h4>Categorías principales</h4><div class="related-list">${catHtml}</div>` +
+      `<h4>Related entities (shared events)</h4><div class="related-list">${relatedHtml}</div>` +
+      `<h4>Top categories</h4><div class="related-list">${catHtml}</div>` +
       (topTls.length ? `<h4>Timelines</h4><div class="related-list">${topTls.map(([id, n]) => `<span class="related-btn" style="cursor:default">${escapeHtml(state.data.timelines[id])}<b>${fmtNumber(n)}</b></span>`).join('')}</div>` : '') +
-      `<h4>Eventos de esta entidad (${fmtNumber(events.length)})</h4>` +
-      `<div class="entity-events">${eventsHtml || '<p class="muted small">Sin eventos.</p>'}</div>` +
+      `<h4>Events for this entity (${fmtNumber(events.length)})</h4>` +
+      `<div class="entity-events">${eventsHtml || '<p class="muted small">No events.</p>'}</div>` +
       (events.length > state.entityShowCount
-        ? `<div style="margin-top:.6rem"><button type="button" class="btn btn-small" id="entity-show-more">Mostrar más eventos (quedan ${fmtNumber(events.length - state.entityShowCount)})</button></div>`
+        ? `<div style="margin-top:.6rem"><button type="button" class="btn btn-small" id="entity-show-more">Show more events (${fmtNumber(events.length - state.entityShowCount)} remaining)</button></div>`
         : '');
   }
 
@@ -1472,11 +1472,11 @@
       el.entitiesDialog.showModal();
       updateBodyLock();
     }
-    el.entityDetail.innerHTML = '<p class="muted">Cargando índice de entidades…</p>';
+    el.entityDetail.innerHTML = '<p class="muted">Loading entity index…</p>';
     try {
       await loadIndices();
     } catch (err) {
-      el.entityDetail.innerHTML = '<p class="muted">No se pudo cargar el índice de entidades.</p>';
+      el.entityDetail.innerHTML = '<p class="muted">Could not load the entity index.</p>';
       return;
     }
     const pref = preferredName || state.filters.entity || '';
@@ -1495,7 +1495,7 @@
       const item = el.entityList.querySelector(`[data-entity-id="${selectedId}"]`);
       if (item) item.scrollIntoView({ block: 'nearest' });
     } else {
-      el.entityDetail.innerHTML = '<p class="muted">Selecciona una entidad para ver sus eventos y entidades relacionadas.</p>';
+      el.entityDetail.innerHTML = '<p class="muted">Select an entity to see its events and related entities.</p>';
     }
   }
 
@@ -1583,7 +1583,7 @@
   function exportFiltered(format) {
     const rows = state.filtered;
     if (!rows.length) {
-      toast('No hay eventos que exportar con los filtros actuales');
+      toast('No events to export with the current filters');
       return;
     }
     const stamp = new Date().toISOString().slice(0, 10);
@@ -1627,7 +1627,7 @@
         `911-timeline-${stamp}.csv`
       );
     }
-    toast(`${fmtNumber(rowsOut.length)} evento${rowsOut.length === 1 ? '' : 's'} exportado${rowsOut.length === 1 ? '' : 's'} (${format.toUpperCase()})`);
+    toast(`${fmtNumber(rowsOut.length)} event${rowsOut.length === 1 ? '' : 's'} exported (${format.toUpperCase()})`);
   }
 
   // ------------------------------------------------------------------
@@ -1636,8 +1636,8 @@
   function updateThemeButton() {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     el.themeIcon.textContent = dark ? '☀' : '☾';
-    el.themeToggle.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-    el.themeToggle.title = dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+    el.themeToggle.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    el.themeToggle.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
   }
 
   function toggleTheme() {
@@ -1658,7 +1658,7 @@
   // ------------------------------------------------------------------
   function bindElements() {
     const ids = [
-      'topbar', 'theme-toggle', 'theme-icon', 'open-entities', 'open-about', 'random-btn',
+      'topbar', 'theme-toggle', 'theme-icon', 'open-stats', 'open-entities', 'open-about', 'random-btn',
       'search-input', 'search-clear', 'search-status', 'filters-details', 'filters-count',
       'clear-filters', 'filter-from', 'filter-to', 'precision-filters', 'relation-filters',
       'filter-timeline', 'filter-category', 'filter-entity', 'entity-datalist',
@@ -1672,6 +1672,7 @@
       'detail-position', 'detail-permalink', 'detail-close',
       'entities-dialog', 'entities-close', 'entity-search', 'entity-list-status',
       'entity-list', 'entity-detail',
+      'stats-dialog', 'stats-close',
       'about-dialog', 'about-close', 'about-stats', 'toast'
     ];
     ids.forEach((id) => { el[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id); });
@@ -1722,6 +1723,9 @@
     el.entityDetail = $('entity-detail');
     el.aboutDialog = $('about-dialog');
     el.aboutClose = $('about-close');
+    el.statsDialog = $('stats-dialog');
+    el.statsClose = $('stats-close');
+    el.openStats = $('open-stats');
     el.toast = $('toast');
     el.themeToggle = $('theme-toggle');
     el.themeIcon = $('theme-icon');
@@ -1736,9 +1740,9 @@
     const timelines = orderMap(stats.topTimelines, state.data.timelines);
     const categories = orderMap(stats.topCategories, state.data.categories);
 
-    el.filterTimeline.innerHTML = '<option value="">Todas las timelines</option>' +
+    el.filterTimeline.innerHTML = '<option value="">All timelines</option>' +
       timelines.map((t) => `<option value="${escapeAttr(t)}">${escapeHtml(t)}</option>`).join('');
-    el.filterCategory.innerHTML = '<option value="">Todas las categorías</option>' +
+    el.filterCategory.innerHTML = '<option value="">All categories</option>' +
       categories.map((c) => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`).join('');
 
     el.precisionFilters.innerHTML = PRECISION_CODES.map((code) =>
@@ -1773,6 +1777,10 @@
     // Dialogs open/close
     el.openEntities = $('open-entities');
     el.openAbout = $('open-about');
+    if (el.openStats) el.openStats.addEventListener('click', () => {
+      if (!el.statsDialog.open) { el.statsDialog.showModal(); updateBodyLock(); }
+    });
+    if (el.statsClose) el.statsClose.addEventListener('click', () => el.statsDialog.close());
     if (el.openEntities) el.openEntities.addEventListener('click', () => openEntities());
     if (el.openAbout) el.openAbout.addEventListener('click', () => {
       if (!el.aboutDialog.open) { el.aboutDialog.showModal(); updateBodyLock(); }
@@ -1787,7 +1795,7 @@
     el.entityExploreLink = $('entity-explore-link');
     if (el.entityExploreLink) el.entityExploreLink.addEventListener('click', () => openEntities());
 
-    [el.detailDialog, el.entitiesDialog, el.aboutDialog].forEach((dialog) => {
+    [el.detailDialog, el.entitiesDialog, el.aboutDialog, el.statsDialog].forEach((dialog) => {
       dialog.addEventListener('click', (e) => {
         if (e.target === dialog) dialog.close();
       });
@@ -1812,11 +1820,11 @@
       const url = location.origin + location.pathname + '?' + p.toString();
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(
-          () => toast('Enlace permanente copiado'),
+          () => toast('Permalink copied'),
           () => toast(url)
         );
       } else {
-        window.prompt('Enlace permanente', url);
+        window.prompt('Permalink', url);
       }
     });
 
@@ -1828,7 +1836,7 @@
         if (fig) {
           const box = document.createElement('div');
           box.className = 'detail-image-missing';
-          box.textContent = 'No se pudo cargar la imagen; el archivo puede faltar en el build.';
+          box.textContent = 'Could not load the image; the file may be missing from the build.';
           fig.replaceWith(box);
         }
       }
@@ -1861,7 +1869,7 @@
           if (!missing) {
             missing = document.createElement('span');
             missing.className = 'thumb-missing';
-            missing.textContent = 'Imagen no disponible';
+            missing.textContent = 'Image unavailable';
             thumb.appendChild(missing);
           }
         }
@@ -1914,13 +1922,13 @@
       }
       const tokens = queryTokens(raw);
       if (!tokens.length) {
-        state.searchStatus = 'Escribe al menos 2 letras (o un número) para buscar.';
+        state.searchStatus = 'Type at least 2 letters (or a number) to search.';
         setSearchStatus(state.searchStatus);
         updateQueryNote();
         applyFilters();
         return;
       }
-      setSearchStatus('Escribiendo…');
+      setSearchStatus('Typing…');
       searchTimer = setTimeout(() => {
         performSearch(raw);
       }, 220);
@@ -1974,6 +1982,11 @@
       const btn = e.target.closest('[data-stat-action]');
       if (!btn) return;
       handleStatClick(btn.dataset.statAction, btn.dataset.value);
+      if (el.statsDialog && el.statsDialog.open) {
+        el.statsDialog.close();
+        updateBodyLock();
+      }
+      scrollToElement($('timeline-section'));
     });
 
     // Export / random
@@ -1984,7 +1997,7 @@
     $('random-btn').addEventListener('click', () => {
       const pool = state.filtered.length ? state.filtered : [];
       if (!pool.length) {
-        toast('No hay eventos en la vista actual');
+        toast('No events in the current view');
         return;
       }
       const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -2075,17 +2088,17 @@
     if (!stats) return;
     const t = stats.totals;
     const parts = [
-      `${fmtNumber(t.events)} eventos`,
-      `${fmtNumber(t.references)} referencias`,
-      `${fmtNumber(t.entities)} entidades`
+      `${fmtNumber(t.events)} events`,
+      `${fmtNumber(t.references)} references`,
+      `${fmtNumber(t.entities)} entities`
     ];
-    el.globalTotals.textContent = 'Conjunto completo: ' + parts.join(' · ');
+    el.globalTotals.textContent = 'Full dataset: ' + parts.join(' · ');
     if (el.aboutStats) {
       el.aboutStats.textContent =
-        `${fmtNumber(t.events)} eventos · ${fmtNumber(t.references)} referencias · ` +
-        `${fmtNumber(t.entities)} entidades · ${fmtNumber(t.categories)} categorías · ` +
-        `${fmtNumber(t.timelines)} timelines · ${fmtNumber(t.domains)} dominios de fuente · ` +
-        `${fmtNumber(t.withImageFile)} imágenes disponibles (${fmtNumber(Math.max(0, t.withImage - t.withImageFile))} referencias de imagen sin archivo).`;
+        `${fmtNumber(t.events)} events · ${fmtNumber(t.references)} references · ` +
+        `${fmtNumber(t.entities)} entities · ${fmtNumber(t.categories)} categories · ` +
+        `${fmtNumber(t.timelines)} timelines · ${fmtNumber(t.domains)} source domains · ` +
+        `${fmtNumber(t.withImageFile)} images available (${fmtNumber(Math.max(0, t.withImage - t.withImageFile))} image references missing a file).`;
     }
   }
 
@@ -2097,7 +2110,7 @@
         fetch(DATA_DIR + 'index.json'),
         fetch(DATA_DIR + 'stats.json').catch(() => null)
       ]);
-      if (!indexRes.ok) throw new Error('No se pudo cargar data/index.json (HTTP ' + indexRes.status + ')');
+      if (!indexRes.ok) throw new Error('Could not load data/index.json (HTTP ' + indexRes.status + ')');
       const index = await indexRes.json();
       state.data = index;
       state.events = index.events.map(mapEvent);
@@ -2114,7 +2127,7 @@
       const deepEventId = applyParamsToState(params);
       syncControls();
 
-      el.resultCount.textContent = 'Cargando cronología…';
+      el.resultCount.textContent = 'Loading timeline…';
 
       // If a query is present in the URL, load search index before first paint.
       if (state.query.trim()) {
@@ -2128,7 +2141,7 @@
             state.searchLoading = false;
           } catch (err) {
             state.searchError = true;
-            state.searchStatus = 'No se pudo cargar el índice de búsqueda.';
+            state.searchStatus = 'Could not load the search index.';
           }
         }
       }
@@ -2141,10 +2154,10 @@
       urlLock = false;
       syncUrl(false);
     } catch (err) {
-      el.resultCount.textContent = 'Error al cargar los datos';
+      el.resultCount.textContent = 'Error loading data';
       el.timeline.innerHTML =
-        '<div class="empty-state"><h3>No se pudieron cargar los datos</h3>' +
-        '<p>Ejecuta <code>python3 data/build_web_data.py</code> para generar <code>web/data/</code> y sirve la carpeta <code>web/</code> por HTTP.</p></div>';
+        '<div class="empty-state"><h3>Could not load the data</h3>' +
+        '<p>Run <code>python3 data/build_web_data.py</code> to generate <code>web/data/</code> and serve the <code>web/</code> folder over HTTP.</p></div>';
       el.emptyState.hidden = true;
       console.error(err);
     }

@@ -290,7 +290,7 @@ body.no-scroll { overflow: hidden; }
   grid-template-columns: 290px minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
-  padding-top: 1.5rem;
+  padding-top: 1.1rem;
   padding-bottom: 3rem;
 }
 
@@ -408,6 +408,14 @@ main { min-width: 0; }
 .intro-note { color: var(--muted); font-size: 0.88rem; max-width: 80ch; margin: 0; }
 
 /* Stats */
+.stats-dialog { width: min(1040px, 95vw); }
+.stats-dialog .stats-quick { margin-bottom: 0.75rem; }
+.stats-dialog .stats-panel {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+}
 .stats-panel {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -545,10 +553,10 @@ main { min-width: 0; }
 .timeline-toolbar {
   display: flex;
   justify-content: space-between;
-  align-items: flex-end;
+  align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.55rem;
 }
 .result-count { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; }
 .toolbar-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -673,7 +681,7 @@ main { min-width: 0; }
   font-size: 0.68rem;
   color: var(--muted);
   background: repeating-linear-gradient(135deg, var(--bg-soft), var(--bg-soft) 6px, var(--bg) 6px, var(--bg) 12px);
-  content: "Imagen no disponible";
+  content: "Image unavailable";
 }
 .thumb-missing { content: normal; }
 .event-main { min-width: 0; }

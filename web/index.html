@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>911 Timeline · Cronología documentada del 11-S</title>
-  <meta name="description" content="Cronología interactiva de 7.356 eventos sobre el 11-S y sus antecedentes, basada en la complete 9/11 timeline de History Commons recuperada vía Internet Archive.">
+  <title>911 Timeline · Documented chronology of 9/11</title>
+  <meta name="description" content="Interactive chronology of 7,356 events about 9/11 and its antecedents, based on the complete 9/11 timeline from History Commons recovered via the Internet Archive.">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#8b1e1e">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -20,27 +20,27 @@
   </script>
 </head>
 <body>
-  <a class="skip-link" href="#timeline-section">Saltar a la cronología</a>
+  <a class="skip-link" href="#timeline-section">Skip to timeline</a>
 
   <div class="topbar" id="topbar">
     <header class="site-header">
       <div class="wrap header-inner">
-        <a class="brand" href="./" aria-label="911 Timeline, inicio">
+        <a class="brand" href="./" aria-label="911 Timeline, home">
           <span class="brand-mark" aria-hidden="true">9/11</span>
           <span class="brand-text">
             <strong>911 Timeline</strong>
-            <small>Cronología documentada</small>
+            <small>Documented chronology</small>
           </span>
         </a>
-        <nav class="main-nav" aria-label="Secciones principales">
-          <a href="#timeline-section">Cronología</a>
-          <a href="#stats-panel">Estadísticas</a>
-          <button type="button" class="nav-btn" id="open-entities">Entidades</button>
-          <button type="button" class="nav-btn" id="open-about">Acerca de</button>
+        <nav class="main-nav" aria-label="Main sections">
+          <a href="#timeline-section">Timeline</a>
+          <button type="button" class="nav-btn" id="open-stats">Statistics</button>
+          <button type="button" class="nav-btn" id="open-entities">Entities</button>
+          <button type="button" class="nav-btn" id="open-about">About</button>
         </nav>
         <div class="header-actions">
-          <button type="button" class="btn btn-ghost btn-small" id="random-btn" title="Abrir un evento al azar de la vista actual">Aleatorio</button>
-          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Cambiar a modo oscuro" title="Modo claro / oscuro">
+          <button type="button" class="btn btn-ghost btn-small" id="random-btn" title="Open a random event from the current view">Random</button>
+          <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch to dark mode" title="Light / dark mode">
             <span id="theme-icon" aria-hidden="true">☾</span>
           </button>
         </div>
@@ -48,133 +48,162 @@
     </header>
     <div class="search-bar">
       <div class="wrap search-wrap">
-        <label for="search-input" class="visually-hidden">Buscar en títulos y cuerpos de los eventos</label>
+        <label for="search-input" class="visually-hidden">Search event titles and bodies</label>
         <span class="search-icon" aria-hidden="true">⌕</span>
-        <input type="search" id="search-input" placeholder="Buscar en los 7.356 eventos (título y texto)…" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <input type="search" id="search-input" placeholder="Search 7,356 events (title and text)…" autocomplete="off" spellcheck="false" enterkeyhint="search">
         <kbd class="search-kbd" aria-hidden="true">/</kbd>
-        <button type="button" id="search-clear" class="clear-btn" hidden aria-label="Limpiar búsqueda">×</button>
+        <button type="button" id="search-clear" class="clear-btn" hidden aria-label="Clear search">×</button>
         <span id="search-status" class="search-status" aria-live="polite"></span>
       </div>
     </div>
   </div>
 
   <div class="wrap layout">
-    <aside class="filters" aria-label="Filtros de la cronología">
+    <aside class="filters" aria-label="Timeline filters">
       <details class="filters-details" id="filters-details" open>
         <summary>
-          <span>Filtros</span>
+          <span>Filters</span>
           <span class="filters-count" id="filters-count" aria-hidden="true"></span>
         </summary>
         <div class="filters-body">
           <div class="filters-head">
-            <span class="muted small">Combina los filtros que quieras</span>
-            <button type="button" class="btn btn-link small" id="clear-filters">Limpiar todo</button>
+            <span class="muted small">Combine any filters</span>
+            <button type="button" class="btn btn-link small" id="clear-filters">Clear all</button>
           </div>
           <form id="filter-form" autocomplete="off">
             <fieldset>
-              <legend>Rango de fechas</legend>
+              <legend>Date range</legend>
               <div class="date-range">
-                <label>Desde
-                  <input type="date" id="filter-from" aria-label="Fecha desde">
+                <label>From
+                  <input type="date" id="filter-from" aria-label="From date">
                 </label>
-                <label>Hasta
-                  <input type="date" id="filter-to" aria-label="Fecha hasta">
+                <label>To
+                  <input type="date" id="filter-to" aria-label="To date">
                 </label>
               </div>
             </fieldset>
 
             <fieldset>
-              <legend>Precisión de la fecha</legend>
+              <legend>Date precision</legend>
               <div id="precision-filters" class="checks"></div>
             </fieldset>
 
             <fieldset>
-              <legend>Relación de la fecha</legend>
+              <legend>Date relation</legend>
               <div id="relation-filters" class="checks"></div>
             </fieldset>
 
             <fieldset>
               <legend>Timeline</legend>
-              <label class="sr-only" for="filter-timeline">Filtrar por timeline</label>
+              <label class="sr-only" for="filter-timeline">Filter by timeline</label>
               <select id="filter-timeline">
-                <option value="">Todas las timelines</option>
+                <option value="">All timelines</option>
               </select>
             </fieldset>
 
             <fieldset>
-              <legend>Categoría</legend>
-              <label class="sr-only" for="filter-category">Filtrar por categoría</label>
+              <legend>Category</legend>
+              <label class="sr-only" for="filter-category">Filter by category</label>
               <select id="filter-category">
-                <option value="">Todas las categorías</option>
+                <option value="">All categories</option>
               </select>
             </fieldset>
 
             <fieldset>
-              <legend>Entidad</legend>
-              <label class="sr-only" for="filter-entity">Filtrar por entidad</label>
-              <input type="text" id="filter-entity" list="entity-datalist" placeholder="Escribe una entidad…" autocomplete="off" spellcheck="false">
+              <legend>Entity</legend>
+              <label class="sr-only" for="filter-entity">Filter by entity</label>
+              <input type="text" id="filter-entity" list="entity-datalist" placeholder="Type an entity…" autocomplete="off" spellcheck="false">
               <datalist id="entity-datalist"></datalist>
-              <button type="button" class="btn btn-link small" id="entity-explore-link">Explorar entidades y relaciones →</button>
+              <button type="button" class="btn btn-link small" id="entity-explore-link">Explore entities and relationships →</button>
             </fieldset>
 
             <fieldset>
-              <legend>Opciones</legend>
-              <label class="check"><input type="checkbox" id="filter-image"> Solo con imagen</label>
-              <label class="check"><input type="checkbox" id="filter-time"> Solo con hora</label>
+              <legend>Options</legend>
+              <label class="check"><input type="checkbox" id="filter-image"> With image only</label>
+              <label class="check"><input type="checkbox" id="filter-time"> With time only</label>
             </fieldset>
 
-            <div id="active-filters" class="active-filters" aria-label="Filtros activos"></div>
+            <div id="active-filters" class="active-filters" aria-label="Active filters"></div>
           </form>
         </div>
       </details>
     </aside>
 
     <main id="main">
-      <section class="intro" aria-labelledby="page-title">
-        <p class="kicker">Investigación · Cronología</p>
-        <h1 id="page-title">Cronología del 11-S y sus antecedentes</h1>
-        <p class="lead">7.356 eventos documentados a partir de la <em>complete 9/11 timeline</em> de History Commons, recuperada vía Internet Archive. Explora por fecha, entidad, categoría, fuente o texto completo.</p>
-        <p class="intro-note">Las fechas se normalizan automáticamente a partir de los títulos originales; consulta la <button type="button" class="btn-link inline" data-open-about>metodología y sus limitaciones</button>. Todo funciona en tu navegador, sin servidor ni rastreadores.</p>
+      <h1 class="visually-hidden">9/11 Timeline and its antecedents</h1>
+
+      <section id="timeline-section" class="timeline-section" aria-labelledby="timeline-title">
+        <div class="timeline-toolbar">
+          <div>
+            <h2 id="timeline-title">Timeline</h2>
+            <p id="result-count" class="result-count" role="status" aria-live="polite">Loading data…</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-small" id="expand-all">Expand years</button>
+            <button type="button" class="btn btn-small" id="collapse-all">Collapse years</button>
+            <button type="button" class="btn btn-small" id="export-json">Export JSON</button>
+            <button type="button" class="btn btn-small" id="export-csv">Export CSV</button>
+          </div>
+        </div>
+        <div id="query-highlight" class="query-note" hidden></div>
+        <nav id="year-nav" class="year-nav" aria-label="Jump to a year"></nav>
+        <div id="timeline" class="timeline"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <h3>No results</h3>
+          <p>No events match the current filters.</p>
+          <button type="button" class="btn" id="empty-clear">Clear filters</button>
+        </div>
+        <div id="timeline-sentinel" aria-hidden="true"></div>
       </section>
 
-      <section id="stats-panel" class="stats-panel" aria-labelledby="stats-title">
-        <div class="stats-head">
-          <div>
-            <h2 id="stats-title">Panorama</h2>
-            <p id="stats-subtitle" class="muted small">Estadísticas de la vista actual. Haz clic en cualquier barra o lista para filtrar.</p>
-          </div>
-          <div class="stats-quick" aria-label="Resumen del conjunto completo">
-            <span id="global-totals" class="muted small"></span>
-          </div>
+      <footer class="site-footer">
+        <p>Public-interest project based on the <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> timeline (recovered via the Internet Archive). Original texts are in English; the interface and normalized dates are generated automatically.</p>
+        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">Code and data on GitHub</a> · <button type="button" class="btn-link inline" data-open-about>Methodology</button> · No cookies or trackers.</p>
+      </footer>
+    </main>
+  </div>
+
+  <dialog id="stats-dialog" class="dialog stats-dialog" aria-labelledby="stats-title">
+    <div class="dialog-inner">
+      <header class="dialog-head">
+        <div>
+          <h2 id="stats-title">Overview</h2>
+          <p id="stats-subtitle" class="muted small">Statistics for the current view. Click any bar or list item to filter.</p>
         </div>
+        <button type="button" class="dialog-close" id="stats-close" aria-label="Close statistics">×</button>
+      </header>
+      <div class="stats-quick" aria-label="Full dataset summary">
+        <span id="global-totals" class="muted small"></span>
+      </div>
+      <section id="stats-panel" class="stats-panel" aria-label="Statistics">
         <div class="metric-row" id="metric-row"></div>
         <div class="chart-block">
-          <h3>Eventos por año <span class="hint">clic para filtrar por año</span></h3>
-          <div id="year-chart" class="bar-chart years" role="group" aria-label="Histograma de eventos por año"></div>
+          <h3>Events by year <span class="hint">click to filter by year</span></h3>
+          <div id="year-chart" class="bar-chart years" role="group" aria-label="Histogram of events by year"></div>
         </div>
         <details id="more-stats" class="more-stats" open>
-          <summary>Más estadísticas: meses, precisión, relación, entidades y fuentes</summary>
+          <summary>More statistics: months, precision, relation, entities and sources</summary>
           <div class="more-stats-body">
             <div class="chart-block">
-              <h3 id="month-chart-title">Meses</h3>
-              <div id="month-chart" class="bar-chart months" role="group" aria-label="Histograma de eventos por mes"></div>
+              <h3 id="month-chart-title">Months</h3>
+              <div id="month-chart" class="bar-chart months" role="group" aria-label="Histogram of events by month"></div>
               <p class="hint" id="month-chart-note"></p>
             </div>
             <div class="stats-grid">
               <div class="stats-card">
-                <h3>Precisión de la fecha</h3>
-                <div id="precision-chart" class="hbar-list" role="group" aria-label="Distribución por precisión"></div>
+                <h3>Date precision</h3>
+                <div id="precision-chart" class="hbar-list" role="group" aria-label="Distribution by precision"></div>
               </div>
               <div class="stats-card">
-                <h3>Relación de la fecha</h3>
-                <div id="relation-chart" class="hbar-list" role="group" aria-label="Distribución por relación"></div>
+                <h3>Date relation</h3>
+                <div id="relation-chart" class="hbar-list" role="group" aria-label="Distribution by relation"></div>
               </div>
               <div class="stats-card">
-                <h3>Entidades más citadas</h3>
+                <h3>Most cited entities</h3>
                 <ol id="top-entities" class="top-list"></ol>
               </div>
               <div class="stats-card">
-                <h3>Categorías</h3>
+                <h3>Categories</h3>
                 <ol id="top-categories" class="top-list"></ol>
               </div>
               <div class="stats-card">
@@ -182,56 +211,27 @@
                 <ol id="top-timelines" class="top-list"></ol>
               </div>
               <div class="stats-card">
-                <h3>Fuentes (dominios originales)</h3>
+                <h3>Sources (original domains)</h3>
                 <ol id="top-domains" class="top-list"></ol>
               </div>
             </div>
           </div>
         </details>
       </section>
-
-      <section id="timeline-section" class="timeline-section" aria-labelledby="timeline-title">
-        <div class="timeline-toolbar">
-          <div>
-            <h2 id="timeline-title">Cronología</h2>
-            <p id="result-count" class="result-count" role="status" aria-live="polite">Cargando datos…</p>
-          </div>
-          <div class="toolbar-actions">
-            <button type="button" class="btn btn-small" id="expand-all">Expandir años</button>
-            <button type="button" class="btn btn-small" id="collapse-all">Contraer años</button>
-            <button type="button" class="btn btn-small" id="export-json">Exportar JSON</button>
-            <button type="button" class="btn btn-small" id="export-csv">Exportar CSV</button>
-          </div>
-        </div>
-        <div id="query-highlight" class="query-note" hidden></div>
-        <nav id="year-nav" class="year-nav" aria-label="Ir a un año"></nav>
-        <div id="timeline" class="timeline"></div>
-        <div id="empty-state" class="empty-state" hidden>
-          <h3>Sin resultados</h3>
-          <p>No hay eventos que cumplan los filtros actuales.</p>
-          <button type="button" class="btn" id="empty-clear">Limpiar filtros</button>
-        </div>
-        <div id="timeline-sentinel" aria-hidden="true"></div>
-      </section>
-
-      <footer class="site-footer">
-        <p>Proyecto divulgativo basado en la cronología de <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a> (recuperada vía Internet Archive). Los textos originales están en inglés; la interfaz y las fechas normalizadas están en español.</p>
-        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">Código y datos en GitHub</a> · <button type="button" class="btn-link inline" data-open-about>Metodología</button> · Sin cookies ni rastreadores.</p>
-      </footer>
-    </main>
-  </div>
+    </div>
+  </dialog>
 
   <dialog id="detail-dialog" class="dialog detail-dialog" aria-labelledby="detail-title">
     <div class="dialog-inner">
       <header class="detail-topbar">
         <div class="detail-nav">
-          <button type="button" class="btn btn-small" id="detail-prev" aria-label="Evento anterior">← Anterior</button>
+          <button type="button" class="btn btn-small" id="detail-prev" aria-label="Previous event">← Previous</button>
           <span id="detail-position" class="muted small"></span>
-          <button type="button" class="btn btn-small" id="detail-next" aria-label="Evento siguiente">Siguiente →</button>
+          <button type="button" class="btn btn-small" id="detail-next" aria-label="Next event">Next →</button>
         </div>
         <div class="detail-top-actions">
-          <button type="button" class="btn btn-small" id="detail-permalink">Copiar enlace</button>
-          <button type="button" class="dialog-close" id="detail-close" aria-label="Cerrar detalle">×</button>
+          <button type="button" class="btn btn-small" id="detail-permalink">Copy link</button>
+          <button type="button" class="dialog-close" id="detail-close" aria-label="Close detail">×</button>
         </div>
       </header>
       <div id="detail-content" class="detail-content"></div>
@@ -242,20 +242,20 @@
     <div class="dialog-inner">
       <header class="dialog-head">
         <div>
-          <h2 id="entities-title">Explorador de entidades</h2>
-          <p class="muted small">Entidades relacionadas por eventos compartidos y acceso a sus eventos.</p>
+          <h2 id="entities-title">Entity explorer</h2>
+          <p class="muted small">Entities linked by shared events, with access to their events.</p>
         </div>
-        <button type="button" class="dialog-close" id="entities-close" aria-label="Cerrar explorador de entidades">×</button>
+        <button type="button" class="dialog-close" id="entities-close" aria-label="Close entity explorer">×</button>
       </header>
       <div class="entities-layout">
         <div class="entity-picker">
-          <label class="sr-only" for="entity-search">Buscar entidad</label>
-          <input type="search" id="entity-search" placeholder="Buscar entidad…" autocomplete="off" spellcheck="false">
+          <label class="sr-only" for="entity-search">Search entity</label>
+          <input type="search" id="entity-search" placeholder="Search entity…" autocomplete="off" spellcheck="false">
           <p class="muted small" id="entity-list-status"></p>
           <div id="entity-list" class="entity-list"></div>
         </div>
         <div id="entity-detail" class="entity-detail">
-          <p class="muted">Selecciona una entidad para ver sus eventos y entidades relacionadas.</p>
+          <p class="muted">Select an entity to see its events and related entities.</p>
         </div>
       </div>
     </div>
@@ -264,36 +264,36 @@
   <dialog id="about-dialog" class="dialog about-dialog" aria-labelledby="about-title">
     <div class="dialog-inner">
       <header class="dialog-head">
-        <h2 id="about-title">Acerca de y metodología</h2>
-        <button type="button" class="dialog-close" id="about-close" aria-label="Cerrar acerca de">×</button>
+        <h2 id="about-title">About and methodology</h2>
+        <button type="button" class="dialog-close" id="about-close" aria-label="Close about">×</button>
       </header>
       <div class="about-content">
-        <h3>Origen de los datos</h3>
-        <p>Esta visualización parte de la <em>Complete 9/11 Timeline</em> de <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a>, un proyecto de periodismo colaborativo que documentó cronológicamente el 11-S y sus antecedentes. Las páginas originales y sus imágenes se recuperaron mediante Internet Archive y se parsearon en <code>data/timeline_data.json</code>; las fechas se extrajeron de los títulos con reglas deterministas (sin modelos de lenguaje) en <code>data/event_dates.json</code>.</p>
-        <h3>Cifras</h3>
-        <p id="about-stats">7.356 eventos · 30.571 referencias · 5.706 entidades · 147 categorías · 31 timelines.</p>
-        <h3>Cómo se leen las fechas</h3>
+        <h3>Data source</h3>
+        <p>This visualization is based on the <em>Complete 9/11 Timeline</em> from <a href="http://www.historycommons.org/timeline.jsp?timeline=complete_911_timeline" target="_blank" rel="noopener noreferrer">History Commons</a>, a collaborative journalism project that documented 9/11 and its antecedents chronologically. The original pages and images were recovered via the Internet Archive and parsed into <code>data/timeline_data.json</code>; dates were extracted from the titles using deterministic rules (no language models) into <code>data/event_dates.json</code>.</p>
+        <h3>Figures</h3>
+        <p id="about-stats">7,356 events · 30,571 references · 5,706 entities · 147 categories · 31 timelines.</p>
+        <h3>How to read the dates</h3>
         <ul>
-          <li><strong>Precisión</strong>: <code>day</code> (día), <code>month</code> (mes), <code>year</code> (año) o <code>decade</code> (década). Los eventos con precisión de mes o año se agrupan en «Durante el año» cuando no tienen mes concreto.</li>
-          <li><strong>Relación</strong>: <code>exact</code> (puntual), <code>between</code> (entre dos fechas), <code>before</code> / <code>after</code> (antes / después) o <code>circa</code> (aproximada).</li>
-          <li><strong>Confianza</strong>: puntuación heurística (0–1) según la precisión y la expresión original. Los dos eventos sin fecha explícita en el título llevan la marca <em>fecha inferida</em> (confianza baja) y se sitúan a partir de sus vecinos cronológicos.</li>
-          <li><strong>Hora</strong>: se muestra cuando el título original incluía una hora concreta.</li>
+          <li><strong>Precision</strong>: <code>day</code>, <code>month</code>, <code>year</code> or <code>decade</code>. Events with month or year precision are grouped under “During the year” when no specific month is available.</li>
+          <li><strong>Relation</strong>: <code>exact</code>, <code>between</code>, <code>before</code> / <code>after</code> or <code>circa</code>.</li>
+          <li><strong>Confidence</strong>: heuristic score (0–1) based on precision and the original expression. The two events with no explicit date in the title carry an <em>inferred date</em> marker (low confidence) and are placed from their chronological neighbours.</li>
+          <li><strong>Time</strong>: shown when the original title included a specific time.</li>
         </ul>
-        <h3>Limitaciones conocidas</h3>
+        <h3>Known limitations</h3>
         <ul>
-          <li>Los títulos, cuerpos y referencias están en inglés, tal como se publicaron; la interfaz está en español. No se ha traducido ni reescrito el contenido original.</li>
-          <li>La normalización de fechas es automática y puede contener errores en expresiones ambiguas («early», «mid», rangos abiertos, décadas). El texto original del título y el campo <em>fecha original</em> permiten comprobarlo.</li>
-          <li>11 imágenes referenciadas por los datos originales no existen en el archivo descargado; la web muestra un marcador de imagen no disponible en su lugar.</li>
-          <li>La búsqueda de texto completo cubre títulos y cuerpos en inglés (sin distinguir mayúsculas ni acentos); se filtra en el navegador mediante un índice invertido precomputado.</li>
-          <li>Las referencias apuntan mayoritariamente a copias de Internet Archive. Algunos enlaces originales estaban mal formados en la fuente y se muestran como texto.</li>
+          <li>Titles, bodies and references are in English as originally published. The original content has not been translated or rewritten.</li>
+          <li>Date normalization is automatic and may contain errors on ambiguous expressions (“early”, “mid”, open ranges, decades). The original title and the <em>original date</em> field allow checking.</li>
+          <li>11 images referenced by the original data are missing from the downloaded archive; the site shows an image-unavailable placeholder instead.</li>
+          <li>Full-text search covers English titles and bodies (case- and accent-insensitive) and runs in the browser using a precomputed inverted index.</li>
+          <li>References mostly point to Internet Archive copies. Some original links were malformed in the source and are shown as plain text.</li>
         </ul>
-        <h3>Pipeline reproducible</h3>
-        <p>El sitio es estático y no requiere servidor. Los datos del navegador se generan con un script de Python (solo biblioteca estándar):</p>
+        <h3>Reproducible pipeline</h3>
+        <p>The site is static and requires no server. Browser data is generated by a Python script (standard library only):</p>
         <pre><code>python3 data/build_web_data.py</code></pre>
-        <p>El script escribe <code>web/data/</code> (índice ligero, shards con cuerpos y referencias, índice de búsqueda, estadísticas e índices de entidades/categorías/timelines) y copia las imágenes existentes al artefacto de publicación. El flujo de GitHub Actions ejecuta el pipeline y publica <code>web/</code> en GitHub Pages.</p>
-        <h3>Privacidad y accesibilidad</h3>
-        <p>No hay cookies, analítica ni rastreadores externos. El modo claro/oscuro se guarda solo en <code>localStorage</code>. La interfaz admite navegación por teclado, foco visible, texto alternativo, <code>prefers-reduced-motion</code> y contraste alto.</p>
-        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">Repositorio en GitHub: rivasjm/911-timeline</a></p>
+        <p>The script writes <code>web/data/</code> (compact index, shards with bodies and references, search index, statistics and entity/category/timeline indices) and copies existing images into the deployment artifact. The GitHub Actions workflow runs the pipeline and publishes <code>web/</code> to GitHub Pages.</p>
+        <h3>Privacy and accessibility</h3>
+        <p>No cookies, analytics or external trackers. Light/dark mode is stored only in <code>localStorage</code>. The interface supports keyboard navigation, visible focus, alternative text, <code>prefers-reduced-motion</code> and high contrast.</p>
+        <p><a href="https://github.com/rivasjm/911-timeline" target="_blank" rel="noopener noreferrer">GitHub repository: rivasjm/911-timeline</a></p>
       </div>
     </div>
   </dialog>
@@ -303,7 +303,7 @@
   <noscript>
     <div class="wrap" style="padding:2rem 1rem">
       <h1>911 Timeline</h1>
-      <p>Esta visualización necesita JavaScript para cargar los 7.356 eventos y filtros. El código y los datos están disponibles en <a href="https://github.com/rivasjm/911-timeline">github.com/rivasjm/911-timeline</a>.</p>
+      <p>This visualization needs JavaScript to load the 7,356 events and filters. The code and data are available at <a href="https://github.com/rivasjm/911-timeline">github.com/rivasjm/911-timeline</a>.</p>
     </div>
   </noscript>
 

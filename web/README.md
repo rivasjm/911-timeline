@@ -1,6 +1,6 @@
 # 911 Timeline — visualización web
 
-Visualización estática, en español, de la cronología del 11-S y sus antecedentes
+Visualización estática, en inglés, de la cronología del 11-S y sus antecedentes
 de History Commons (7.356 eventos). Sin backend, sin CDN obligatorio, sin
 trackers y con rutas relativas para publicarse en
 <https://rivasjm.github.io/911-timeline/>.
@@ -19,7 +19,7 @@ trackers y con rutas relativas para publicarse en
   fuente (dominio original), solo con imagen y solo con hora. Todo el estado se
   refleja en la URL para compartir vistas (`?q=…&from=…&to=…&precision=…`).
 - **Detalle de evento** en diálogo accesible: título, fecha normalizada en
-  español, `date_text` original, badges de precisión/relación/confianza,
+  inglés, `date_text` original, badges de precisión/relación/confianza,
   indicador de fecha inferida, cuerpo completo con resaltado, imagen + caption
   (o marcador si falta el archivo), tags clicables, referencias enlazadas,
   anterior/siguiente dentro del conjunto filtrado y enlace permanente
@@ -42,7 +42,7 @@ trackers y con rutas relativas para publicarse en
 
 ```
 web/
-├── index.html              # interfaz (español)
+├── index.html              # interfaz (inglés)
 ├── assets/
 │   ├── app.js              # lógica cliente (vanilla JS, sin build)
 │   ├── style.css           # estilos claros/oscuros, responsive
