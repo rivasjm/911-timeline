@@ -234,6 +234,8 @@ body.no-scroll { overflow: hidden; }
 .btn-small { padding: 0.36rem 0.58rem; font-size: 0.82rem; }
 .btn-quiet { background: transparent; border-color: var(--border); color: var(--muted); }
 .btn-quiet:hover { background: var(--surface); color: var(--ink); }
+.btn-jump { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.btn-jump:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .btn-group { display: inline-flex; }
 .btn-group .btn { margin-left: -1px; }
 .btn-group .btn:first-child { margin-left: 0; border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
@@ -792,6 +794,7 @@ main { min-width: 0; }
   color: var(--muted);
   font-weight: 700;
   margin: 0.8rem 0 0.25rem;
+  scroll-margin-top: calc(var(--sticky-top) + var(--timeline-sticky-h, 110px) + 12px);
 }
 
 .event-card {

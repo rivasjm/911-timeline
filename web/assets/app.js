@@ -779,6 +779,7 @@
         if (dayKey !== group.lastDay) {
           const dh = document.createElement('div');
           dh.className = 'day-header';
+          dh.dataset.date = dayKey;
           dh.textContent = dayHeaderLabel(ev.start);
           frag.appendChild(dh);
           group.lastDay = dayKey;
@@ -825,6 +826,40 @@
     const topbar = $('topbar');
     const sticky = $('timeline-sticky');
     return (topbar ? topbar.offsetHeight : 0) + (sticky ? sticky.offsetHeight : 0);
+  }
+
+  function jumpToSeptember11() {
+    const target = state.filtered.find((ev) => ev.start.slice(0, 10) === '2001-09-11');
+    if (!target) {
+      toast('No September 11, 2001 events match the current filters');
+      return;
+    }
+    const group = state.currentGroups.find((g) => g.year === '2001');
+    if (!group) return;
+    if (!group.open) toggleYear(group, true);
+    const targetIdx = group.events.findIndex((ev) => ev.id === target.id);
+    if (targetIdx < 0) return;
+    const needed = Math.min(group.events.length, targetIdx + 6);
+    while (group.next < needed) {
+      ensureGroupChunk(group, Math.min(CHUNK_MORE, needed - group.next));
+    }
+    const dayHeader = el.timeline.querySelector('.day-header[data-date="2001-09-11"]');
+    const targetEl = dayHeader || Array.from(el.timeline.querySelectorAll('.event-card'))
+      .find((card) => card.dataset.id === target.id);
+    if (!targetEl) return;
+    const jump = { group, until: performance.now() + 700 };
+    state.yearJump = jump;
+    scrollToElement(targetEl, true);
+    const pin = () => {
+      if (state.yearJump !== jump) return;
+      const desired = parseFloat(getComputedStyle(targetEl).scrollMarginTop) || 0;
+      const current = targetEl.getBoundingClientRect().top;
+      if (Math.abs(current - desired) > 1) scrollToElement(targetEl, true);
+      updateActiveYear();
+      if (performance.now() < jump.until) requestAnimationFrame(pin);
+      else state.yearJump = null;
+    };
+    requestAnimationFrame(pin);
   }
 
   function updateActiveYear() {
@@ -1711,6 +1746,7 @@
     el.statsDialog = $('stats-dialog');
     el.statsClose = $('stats-close');
     el.openStats = $('open-stats');
+    el.jump911 = $('jump-911');
     el.licenseDialog = $('license-dialog');
     el.licenseClose = $('license-close');
     el.openLicense = $('open-license');
@@ -1897,6 +1933,7 @@
       const btn = e.target.closest('button[data-year]');
       if (btn) openYear(btn.dataset.year);
     });
+    if (el.jump911) el.jump911.addEventListener('click', jumpToSeptember11);
     let activeYearRaf = null;
     window.addEventListener('scroll', () => {
       if (activeYearRaf) return;
