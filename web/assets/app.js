@@ -1951,6 +1951,8 @@
     }, { passive: true });
 
     el.yearNav.addEventListener('wheel', (e) => {
+      // Only the horizontal mobile variant scrolls sideways with the wheel.
+      if (!window.matchMedia || !window.matchMedia('(max-width: 1020px)').matches) return;
       if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
       if (el.yearNav.scrollWidth <= el.yearNav.clientWidth) return;
       e.preventDefault();
