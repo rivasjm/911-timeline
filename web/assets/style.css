@@ -241,6 +241,8 @@ body.no-scroll { overflow: hidden; }
 .btn-small { padding: 0.36rem 0.58rem; font-size: 0.82rem; }
 .btn-quiet { background: transparent; border-color: var(--border); color: var(--muted); }
 .btn-quiet:hover { background: var(--surface); color: var(--ink); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
 .btn-jump { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .btn-jump:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 .btn-group { display: inline-flex; }

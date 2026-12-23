@@ -1495,7 +1495,7 @@
       `<h3>${escapeHtml(name)}</h3>` +
       `<p class="muted small">${fmtNumber(events.length)} event${events.length === 1 ? '' : 's'} · entity #${entityId + 1} in the index</p>` +
       '<div class="entity-actions">' +
-        `<button type="button" class="btn btn-small" data-entity-filter="${escapeAttr(name)}">Filter timeline by this entity</button>` +
+        `<button type="button" class="btn btn-small btn-primary" data-entity-filter="${escapeAttr(name)}">Filter timeline by this entity</button>` +
       '</div>' +
       `<h4>Related entities (shared events)</h4><div class="related-list">${relatedHtml}</div>` +
       `<h4>Top categories</h4><div class="related-list">${catHtml}</div>` +
