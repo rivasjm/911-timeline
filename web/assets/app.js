@@ -64,7 +64,8 @@
     yearJump: null,
     entityNameToId: new Map(),
     entityNameLowerToId: new Map(),
-    normalizedEntityNames: null
+    normalizedEntityNames: null,
+    keyboardEventId: null
   };
 
   // DOM refs
@@ -852,6 +853,54 @@
     requestAnimationFrame(pin);
   }
 
+  function ensureEventRendered(ev) {
+    const group = state.currentGroups.find((g) => g.year === ev.start.slice(0, 4));
+    if (!group) return null;
+    if (!group.open) toggleYear(group, true);
+    const idx = group.events.findIndex((e) => e.id === ev.id);
+    if (idx < 0) return null;
+    const needed = Math.min(group.events.length, idx + 1);
+    while (group.next < needed) {
+      ensureGroupChunk(group, Math.min(CHUNK_MORE, needed - group.next));
+    }
+    return Array.from(el.timeline.querySelectorAll('.event-card'))
+      .find((card) => card.dataset.id === ev.id) || null;
+  }
+
+  function currentTimelineEventIndex() {
+    if (!state.filtered.length) return -1;
+    const limit = getStickyChromeHeight() + 30;
+    const cards = el.timeline.querySelectorAll('.event-card');
+    for (const card of cards) {
+      if (card.getBoundingClientRect().bottom > limit) {
+        const idx = state.filtered.findIndex((ev) => ev.id === card.dataset.id);
+        if (idx >= 0) return idx;
+        break;
+      }
+    }
+    if (state.keyboardEventId) {
+      const idx = state.filtered.findIndex((ev) => ev.id === state.keyboardEventId);
+      if (idx >= 0) return idx;
+    }
+    return -1;
+  }
+
+  function focusEventByDelta(delta) {
+    if (!state.filtered.length) return;
+    const current = currentTimelineEventIndex();
+    let next = current < 0 ? (delta > 0 ? 0 : state.filtered.length - 1) : current + delta;
+    next = Math.max(0, Math.min(state.filtered.length - 1, next));
+    if (next === current) return;
+    const ev = state.filtered[next];
+    const card = ensureEventRendered(ev);
+    if (!card) return;
+    el.timeline.querySelectorAll('.event-card.is-current')
+      .forEach((c) => c.classList.remove('is-current'));
+    card.classList.add('is-current');
+    state.keyboardEventId = ev.id;
+    scrollToElement(card, true);
+  }
+
   function updateActiveYear() {
     if (!el.yearNav) return;
     const groups = state.currentGroups;
@@ -1341,6 +1390,7 @@
     }
     const wasOpen = state.detailId != null;
     state.detailId = id;
+    state.keyboardEventId = id;
     const inFiltered = state.filtered.some((e) => e.id === id);
     if (inFiltered) {
       state.detailContext = state.filtered;
@@ -2067,7 +2117,7 @@
     });
     el.entityDetail.addEventListener('click', handleEntityEventClick);
 
-    // Keyboard shortcut "/" focuses search
+    // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target) && !document.querySelector('dialog[open]')) {
         e.preventDefault();
@@ -2078,7 +2128,22 @@
       if (e.key === 'Escape' && document.activeElement === el.searchInput && el.searchInput.value) {
         e.preventDefault();
         clearSearch();
+        return;
       }
+      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      const next = e.key === 'ArrowDown' || e.key === 'j';
+      const prev = e.key === 'ArrowUp' || e.key === 'k';
+      if (!next && !prev) return;
+      const openDialog = document.querySelector('dialog[open]');
+      if (openDialog) {
+        if (openDialog === el.detailDialog) {
+          e.preventDefault();
+          navigateDetail(next ? 1 : -1);
+        }
+        return;
+      }
+      e.preventDefault();
+      focusEventByDelta(next ? 1 : -1);
     });
 
     // Popstate (back/forward)

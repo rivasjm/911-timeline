@@ -817,6 +817,11 @@ main { min-width: 0; }
   padding: 0.75rem 0.25rem;
   border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
   transition: background 0.12s ease;
+  scroll-margin-top: calc(var(--sticky-top) + var(--timeline-sticky-h, 110px) + 12px);
+}
+.event-card.is-current {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .event-card:not(.has-thumb) { grid-template-columns: minmax(0, 1fr); }
 .event-card:hover { background: color-mix(in srgb, var(--surface) 85%, transparent); }

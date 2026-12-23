@@ -15,7 +15,8 @@ relative paths so it can be published at
 - **Client-side full-text search** over titles and bodies (original English),
   with a precomputed inverted index, prefix matching, case- and
   accent-insensitive matching, debounce, match highlighting and the `/` keyboard
-  shortcut.
+  shortcut. `ArrowDown`/`j` and `ArrowUp`/`k` move to the next/previous event in
+  the timeline (or in the open event detail).
 - **Combinable filters**: date range, category, entity and source
   (original domain). The full state is reflected in the URL for sharing views
   (`?q=…&from=…&to=…`).
